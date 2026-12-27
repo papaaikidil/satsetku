@@ -66,6 +66,18 @@
     s.misi = s.misi.filter((m) => m.id !== mid);
     s.aktif = s.aktif.filter((a) => a.misi !== mid);
   }
+  // Langkahnya ikut dititipkan di ide, supaya kembali utuh kalau nanti dijadikan misi lagi.
+  function kembaliKeIde(s, mid) {
+    const m = cari(s.misi, mid);
+    if (!m || status(m) === 2) return null;
+    const d = { id: id(), teks: m.teks, ...(m.langkah.length ? { langkah: m.langkah } : {}) };
+    s.ide.push(d); hapusMisi(s, mid); return d;
+  }
+  function ideJadiMisi(s, iid, uid, tgl) {
+    const d = cari(s.ide, iid), m = tambahMisi(s, uid, d.teks, tgl);
+    if (d.langkah) m.langkah = d.langkah;
+    s.ide = s.ide.filter((x) => x !== d); return m;
+  }
   function hapusUsaha(s, uid) {
     s.misi.filter((m) => m.usaha === uid).forEach((m) => hapusMisi(s, m.id));
     s.rutin.filter((r) => r.jenis === 'usaha' && r.tag === uid).forEach((r) => hapusRutin(s, r.id));
@@ -208,8 +220,9 @@
     // Sebelum versi 3, jenis disimpan sebagai namanya.
     const tagPribadi = (t) => { const k = s.kategori.find((x) => (d.v >= 3 ? x.id : x.nama) === t); return (k || s.kategori[0]).id; };
     const ada = (i) => s.usaha.some((u) => u.id === i);
+    const daftarLangkah = (x) => arr(x).map((l) => ({ id: kode(l.id), teks: teks(l.teks), selesai: tg(l.selesai) })).filter((l) => l.id && l.teks);
     s.misi = arr(d.misi).map((m) => ({ id: kode(m.id), usaha: kode(m.usaha), teks: teks(m.teks), sebagian: !!m.sebagian, selesai: tg(m.selesai), dibuat: tg(m.dibuat),
-      langkah: arr(m.langkah).map((l) => ({ id: kode(l.id), teks: teks(l.teks), selesai: tg(l.selesai) })).filter((l) => l.id && l.teks) })).filter((m) => m.id && m.teks && ada(m.usaha));
+      langkah: daftarLangkah(m.langkah) })).filter((m) => m.id && m.teks && ada(m.usaha));
     s.aktif = arr(d.aktif).map((a) => ({ id: kode(a.id), misi: kode(a.misi), langkah: kode(a.langkah), tgl: tg(a.tgl), tunda: Math.max(0, Math.floor(Number(a.tunda)) || 0) })).filter((a) => a.id && a.tgl && lihatAktif(s, a));
     s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: r.jenis === 'usaha' ? kode(r.tag) : tagPribadi(r.tag), teks: teks(r.teks), waktu: jam(r.waktu),
       hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1], ...(r.jenis !== 'usaha' && tg(r.sekali) ? { sekali: tg(r.sekali) } : {}) }))
@@ -220,12 +233,12 @@
       if (!tg(k) || !d.centang[k] || typeof d.centang[k] !== 'object') return;
       const c = {}; Object.keys(d.centang[k]).forEach((i) => { if (kode(i)) c[i] = 1; }); s.centang[k] = c;
     });
-    s.ide = arr(d.ide).map((x) => ({ id: kode(x.id), teks: teks(x.teks) })).filter((x) => x.id && x.teks);
+    s.ide = arr(d.ide).map((x) => { const l = daftarLangkah(x.langkah); return { id: kode(x.id), teks: teks(x.teks), ...(l.length ? { langkah: l } : {}) }; }).filter((x) => x.id && x.teks);
     s.pelajaran = arr(d.pelajaran).map((x) => ({ id: kode(x.id), tgl: tg(x.tgl), teks: teks(x.teks, 1000) })).filter((x) => x.id && x.tgl && x.teks);
     return s;
   }
 
-  const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
+  const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, kembaliKeIde, ideJadiMisi, hapusUsaha,
     daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, agendaDekat, agendaNanti, labelHari, labelUlang, riwayat, beruntun, misiTarget, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);

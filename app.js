@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 16;
+  const VERSI = 17;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -216,7 +216,7 @@
         : '<div style="display:flex;align-items:center;gap:10px"><button class="baris' + (l.selesai ? ' beres' : '') + '"' + aksi('langkah', l.id, mid) + tekan(l.selesai) + '>' + kotak(l.selesai ? 2 : 0) + '<span class="nama">' + aman(l.teks) + '</span></button><button class="tautan"' + aksi('ubahTeks', l.id) + ' aria-label="Ubah ' + aman(l.teks) + '">Ubah</button></div>').join('') + '</div>'
         : '<p class="redup">Kalau misinya butuh beberapa hari, pecah jadi langkah kecil. Kalau sekali duduk selesai, tidak perlu.</p>') +
       isian('langkah', 'Langkah baru', 'Tambah', '', mid) + (m.langkah.length > 7 ? '<div class="catatan">Sudah ' + m.langkah.length + ' langkah. Mungkin lebih enak dipecah jadi dua misi.</div>' : '') + '</section>' +
-      tombolHapus('hapusMisi', mid, 'Hapus misi ini');
+      '<div class="tumpuk">' + (st !== 2 ? '<button class="tbl garis"' + aksi('keIde', mid) + '>Kembalikan ke Ide</button>' : '') + tombolHapus('hapusMisi', mid, 'Hapus misi ini') + '</div>';
   };
 
   // Kegiatan yang dibuka hanya menampilkan ringkasan. Pilihannya muncul satu bagian saja, setelah disentuh (ui.ubah).
@@ -288,7 +288,7 @@
 
   layar.nanti = () => '<div class="tumpuk"><h1>Ide</h1><p class="redup">Kepikiran sesuatu saat sedang mengerjakan hal lain? Titip di sini. Kalau nanti masih terasa bagus, jadikan misi.</p></div>' + isian('ide', 'Ide baru', 'Simpan') + '<div class="tumpuk">' + (s.ide.length ? s.ide.slice().reverse().map((d) => {
     const b = ui.buka === d.id;
-    return '<div class="kartu"><button class="baris"' + aksi('buka', d.id) + ' aria-expanded="' + b + '"><span class="nama" style="font-weight:700">' + aman(d.teks) + '</span><span class="tautan">' + (b ? 'Tutup' : 'Buka') + '</span></button>' + (b ? '<div class="tumpuk" style="padding:4px 0 10px"><form data-f="ubahIde" data-x="' + d.id + '" class="isian"><input type="text" name="teks" maxlength="200" autocomplete="off" aria-label="Ide" value="' + aman(d.teks) + '"><button class="tbl" type="submit">Simpan</button></form>' + (s.usaha.length ? '<p class="redup kecil">Jadikan misi untuk:</p><div class="cips">' + s.usaha.map((u) => '<button' + aksi('jadiMisi', d.id, u.id) + '>' + aman(u.nama) + '</button>').join('') + '</div>' : '') + tombolHapus('hapusIde', d.id, 'Hapus ide ini') + '</div>' : '') + '</div>';
+    return '<div class="kartu"><button class="baris"' + aksi('buka', d.id) + ' aria-expanded="' + b + '"><span class="nama" style="font-weight:700">' + aman(d.teks) + (d.langkah ? '<br><span class="redup kecil">' + d.langkah.length + ' langkah ikut tersimpan</span>' : '') + '</span><span class="tautan">' + (b ? 'Tutup' : 'Buka') + '</span></button>' + (b ? '<div class="tumpuk" style="padding:4px 0 10px"><form data-f="ubahIde" data-x="' + d.id + '" class="isian"><input type="text" name="teks" maxlength="200" autocomplete="off" aria-label="Ide" value="' + aman(d.teks) + '"><button class="tbl" type="submit">Simpan</button></form>' + (s.usaha.length ? '<p class="redup kecil">Jadikan misi untuk:</p><div class="cips">' + s.usaha.map((u) => '<button' + aksi('jadiMisi', d.id, u.id) + '>' + aman(u.nama) + '</button>').join('') + '</div>' : '') + tombolHapus('hapusIde', d.id, 'Hapus ide ini') + '</div>' : '') + '</div>';
   }).join('') : '<div class="kosong">Belum ada ide yang disimpan.</div>') + '</div>';
 
   // Lingkaran persen. p 0 sampai 100, null berarti belum ada yang bisa dihitung.
@@ -418,7 +418,8 @@
     tanpaPelajaran: () => tutupHari(),
     malamPilih: () => { s.tutup = tgl; ke('pilih'); },
     tutupMalam: () => { ke('hari'); },
-    jadiMisi: (i, u) => { const d = D.cari(s.ide, i); D.tambahMisi(s, u, d.teks, tgl); s.ide = s.ide.filter((x) => x !== d); ui.usaha = u; kabar('Masuk ke misi ' + usaha(u).nama + '.'); },
+    keIde: (i) => { const malam = ui.malam; hapusDenganBatal('Misi dikembalikan ke Ide.', () => D.kembaliKeIde(s, i)); ke(malam ? 'malam' : 'nanti'); },
+    jadiMisi: (i, u) => { D.ideJadiMisi(s, i, u, tgl); ui.usaha = u; kabar('Masuk ke misi ' + usaha(u).nama + '.'); },
     yakin: (a, x) => {
       if (ui.yakin !== a + x) { ui.yakin = a + x; return; }
       ui.yakin = ''; H[a](x);

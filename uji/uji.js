@@ -66,6 +66,12 @@ t('agenda: muncul H-1, ditanya sesudahnya, bersih setelah lama, salinan', () => 
   D.hapusUsaha(s, 'u1'); a.equal(s.agenda.length, 0);
   s.agenda.push({ ...g, jenis: 'pribadi', tag: 'ibadah', jam: '25:99', selesai: '' }); D.hapusJenis(s, 'ibadah'); a.equal(s.agenda[0].tag, 'sosial'); a.equal(D.periksa(JSON.parse(JSON.stringify(s))).agenda[0].jam, '');
 });
+t('misi kembali ke ide dan jadi misi lagi, langkahnya utuh', () => {
+  const s = isi(), m = D.tambahMisi(s, 'u1', 'x', T), n = D.tambahMisi(s, 'u1', 'y', T); s.mulai = true; D.tambahLangkah(s, m, 'satu').selesai = T; D.tambahLangkah(s, m, 'dua'); D.ambil(s, m.id, T);
+  const d = D.kembaliKeIde(s, m.id); a.deepEqual([s.misi.length, s.aktif.length, s.ide.length], [1, 0, 1]); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  const b = D.ideJadiMisi(s, d.id, 'u2', T); a.equal(b.usaha, 'u2'); a.equal(b.langkah.length, 2); a.equal(D.status(b), 1); a.equal(s.ide.length, 0);
+  n.selesai = T; a.equal(D.kembaliKeIde(s, n.id), null); a.equal(s.misi.length, 2);
+});
 t('gerak usaha', () => {
   const s = isi(); a.deepEqual(D.gerak(s, 'u1', T), { minggu: 0, diam: 3 });
   const m = D.tambahMisi(s, 'u1', 'x', T); m.selesai = '2027-01-02'; a.deepEqual(D.gerak(s, 'u1', T), { minggu: 1, diam: 2 });
