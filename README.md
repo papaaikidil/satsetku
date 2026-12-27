@@ -3,7 +3,7 @@
 Aplikasi web untuk mengatur kegiatan harian: target usaha, misi kecil, rutin usaha, dan kegiatan pribadi dalam satu layar.
 
 - **Usaha:** tiap usaha punya satu target aktif (kalimat bebas; angka dan batas waktu tidak wajib) dan misi kecil. Visi besar tidak wajib. Misi boleh dipecah jadi langkah, satu tingkat saja.
-- **Hari Ini:** paling banyak 3 misi yang belum selesai, ditambah rutin untuk pagi (03-11), siang (11-15), sore (15-18), atau malam.
+- **Hari Ini:** paling banyak 3 misi yang belum selesai, ditambah rutin untuk pagi (03-11), siang (11-15), sore (15-18), atau malam. Kegiatan pribadi bisa berulang atau sekali saja; yang sekali saja hilang sehari setelah dicentang.
 - **Tutup hari (mulai jam 18):** lanjutkan, kembalikan, atau pecah misi yang belum selesai, lalu tulis satu pelajaran.
 - **Dashboard:** ringkasan hari ini, kemajuan target tiap usaha, pelajaran, dan salinan data.
 - **Ide:** titipan ide yang bisa dijadikan misi.

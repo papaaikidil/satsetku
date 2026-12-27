@@ -90,3 +90,9 @@ t('target tanpa angka dan tanpa batas waktu', () => {
   a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s); a.equal(D.tercapai(u), false); a.deepEqual(D.misiTarget(s, u), { beres: 1, semua: 2 });
   D.simpanCapaian(u, T); a.ok(u.target); D.simpanCapaian(u, T, true); a.equal(u.target, null); a.equal(u.capai[0].teks, 'Ekspor tahun ini'); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
 });
+t('kegiatan sekali saja: terbawa sampai beres, hilang besoknya, grafik tetap', () => {
+  const s = isi(), r = D.tambahRutin(s, 'pribadi', 'ibadah', 'servis motor', 0), B = '2027-01-05', L = '2027-01-06'; s.mulai = true; r.sekali = T; r.hari = [1, 0, 0, 0, 0, 0, 0];
+  D.gantiHari(s, B); a.equal(D.rutinHari(s, 'pribadi', 0, B).length, 1);
+  D.centangRutin(s, r.id, B); D.gantiHari(s, B); a.equal(s.rutin.length, 1); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  a.equal(D.gantiHari(s, L), true); a.equal(s.rutin.length, 0); a.equal(D.riwayat(D.periksa(JSON.parse(JSON.stringify(s))), L, 2)[0].rutin, 1);
+});

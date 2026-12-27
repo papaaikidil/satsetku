@@ -121,3 +121,6 @@ textarea{resize:vertical;min-height:84px;display:block}
 .kepala{flex-wrap:wrap}.kepala>div:last-child{text-align:right;margin-left:auto}
 .lipat summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;gap:12px}.lipat summary::-webkit-details-marker{display:none}
 .lipat summary::after{content:"+";flex:none;width:34px;height:34px;border-radius:11px;background:var(--biru-muda);color:#1B3AB0;font-size:22px;line-height:32px;text-align:center;font-weight:700}.lipat[open] summary::after{content:"\2212"}
+.misi:has(.kaki){flex-wrap:wrap;gap:0;padding-right:14px}.misi:has(.kaki)>.pilih{flex:1 0 100%}.kaki{display:flex;gap:8px;width:100%;padding:0 0 12px}.kaki .cip{flex:1}
+.ulang{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ulang label{position:relative;display:block}.ulang input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
+.ulang span{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;border:2px solid var(--garis);background:#fff}.ulang input:checked+span{background:var(--tinta);border-color:var(--tinta);color:#fff}.ulang input:focus-visible+span{outline:3px solid var(--biru);outline-offset:2px}

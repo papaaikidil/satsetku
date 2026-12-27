@@ -117,6 +117,9 @@
       return tetap;
     });
     s.aktif.forEach((a) => { if (a.tgl < tgl) { a.tgl = tgl; a.tunda += 1; berubah = true; } });
+    // Kegiatan sekali saja yang sudah beres sebelum hari ini hilang. Centangnya tetap ada supaya grafik tidak berkurang.
+    const sisa = s.rutin.filter((r) => !r.sekali || !Object.keys(s.centang).some((k) => k >= r.sekali && k < tgl && s.centang[k][r.id]));
+    if (sisa.length !== s.rutin.length) { s.rutin = sisa; berubah = true; }
     const batas = geser(tgl, -60);
     Object.keys(s.centang).forEach((k) => { if (k < batas) { delete s.centang[k]; berubah = true; } });
     return berubah;
@@ -146,7 +149,7 @@
     const c = s.centang[tgl] || (s.centang[tgl] = {});
     if (c[rid]) delete c[rid]; else c[rid] = 1;
   }
-  const rutinHari = (s, jenis, waktu, tgl) => s.rutin.filter((r) => r.jenis === jenis && r.waktu === waktu && r.hari[hariKe(tgl)]);
+  const rutinHari = (s, jenis, waktu, tgl) => s.rutin.filter((r) => r.jenis === jenis && r.waktu === waktu && (r.sekali ? r.sekali <= tgl : r.hari[hariKe(tgl)]));
   const labelHari = (h) => (h.every(Boolean) ? 'tiap hari' : HARI.filter((n, i) => h[i]).join(', '));
 
   // Tanggal beres dari satu misi: tiap langkahnya, atau misinya sendiri kalau tidak punya langkah.
@@ -166,6 +169,8 @@
     while (n < 60 && ada(t)) { n++; t = geser(t, -1); }
     return n;
   }
+
+  const labelUlang = (r) => (r.sekali ? 'sekali saja' : labelHari(r.hari));
 
   /* Perkembangan tiap usaha */
   function gerak(s, uid, tgl) {
@@ -200,11 +205,11 @@
       langkah: arr(m.langkah).map((l) => ({ id: kode(l.id), teks: teks(l.teks), selesai: tg(l.selesai) })).filter((l) => l.id && l.teks) })).filter((m) => m.id && m.teks && ada(m.usaha));
     s.aktif = arr(d.aktif).map((a) => ({ id: kode(a.id), misi: kode(a.misi), langkah: kode(a.langkah), tgl: tg(a.tgl), tunda: Math.max(0, Math.floor(Number(a.tunda)) || 0) })).filter((a) => a.id && a.tgl && lihatAktif(s, a));
     s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: r.jenis === 'usaha' ? kode(r.tag) : tagPribadi(r.tag), teks: teks(r.teks), waktu: jam(r.waktu),
-      hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1] }))
+      hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1], ...(r.jenis !== 'usaha' && tg(r.sekali) ? { sekali: tg(r.sekali) } : {}) }))
       .filter((r) => r.id && r.teks && (r.jenis !== 'usaha' || ada(r.tag)));
     if (d.centang && typeof d.centang === 'object') Object.keys(d.centang).forEach((k) => {
       if (!tg(k) || !d.centang[k] || typeof d.centang[k] !== 'object') return;
-      const c = {}; Object.keys(d.centang[k]).forEach((i) => { if (s.rutin.some((r) => r.id === i)) c[i] = 1; }); s.centang[k] = c;
+      const c = {}; Object.keys(d.centang[k]).forEach((i) => { if (kode(i)) c[i] = 1; }); s.centang[k] = c;
     });
     s.ide = arr(d.ide).map((x) => ({ id: kode(x.id), teks: teks(x.teks) })).filter((x) => x.id && x.teks);
     s.pelajaran = arr(d.pelajaran).map((x) => ({ id: kode(x.id), tgl: tg(x.tgl), teks: teks(x.teks, 1000) })).filter((x) => x.id && x.tgl && x.teks);
@@ -212,6 +217,6 @@
   }
 
   const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
-    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, riwayat, beruntun, misiTarget, gerak, periksa };
+    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, labelUlang, riwayat, beruntun, misiTarget, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);
