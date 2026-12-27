@@ -1,11 +1,11 @@
 # Satsetku
 
-Aplikasi web untuk mengatur kegiatan harian: visi usaha, misi kecil, rutin usaha, dan kegiatan pribadi dalam satu layar.
+Aplikasi web untuk mengatur kegiatan harian: target usaha, misi kecil, rutin usaha, dan kegiatan pribadi dalam satu layar.
 
-- **Usaha:** tiap usaha punya visi dan misi kecil. Misi boleh dipecah jadi langkah, satu tingkat saja.
-- **Hari Ini:** paling banyak 3 misi yang belum selesai, ditambah rutin untuk pagi, sore, atau malam.
+- **Usaha:** tiap usaha punya satu target aktif (angka dan batas waktu) dan misi kecil. Visi besar tidak wajib. Misi boleh dipecah jadi langkah, satu tingkat saja.
+- **Hari Ini:** paling banyak 3 misi yang belum selesai, ditambah rutin untuk pagi (03-11), siang (11-15), sore (15-18), atau malam.
 - **Cek malam:** lanjutkan, kembalikan, atau pecah misi yang belum selesai, lalu tulis satu pelajaran.
-- **Nanti Dulu:** tempat ide baru.
+- **Ide:** titipan ide yang bisa dijadikan misi.
 
 Data hanya disimpan di browser HP pemakai. Tidak ada akun dan tidak ada data yang dikirim ke mana pun. Salinan data berupa file, di menu Lainnya.
 

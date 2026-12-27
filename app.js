@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 2;
+  const VERSI = 3;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -34,7 +34,7 @@
   if (D.gantiHari(s, tgl)) simpan();
 
   /* ---------- Keadaan layar, tidak disimpan ---------- */
-  const ui = { waktu: null, semua: {}, usaha: '', selesai: false, jenis: 'pribadi', aturWaktu: null, buka: '', yakin: '', awal: 0, awalUsaha: 0, malam: null, ubah: '' };
+  const ui = { waktu: null, semua: {}, usaha: '', selesai: false, jenis: 'pribadi', aturWaktu: null, buka: '', yakin: '', awal: 0, malam: null, ubah: '' };
   const waktu = () => (ui.waktu == null ? D.waktuKini(new Date()) : ui.waktu);
   const usaha = (i) => D.cari(s.usaha, i);
   const tglTeks = (t) => { const d = D.keDate(t); return NAMA_HARI[D.hariKe(t)] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()]; };
@@ -68,14 +68,10 @@
   const layar = {};
 
   layar.awal = () => {
-    if (ui.awal === 0) return '<div class="bawah" style="margin:auto 0;padding:0;gap:18px"><img src="ikon/ikon-192.png" alt="" width="84" height="84"><h1 style="font-size:34px">Satsetku</h1><p style="font-size:18px">Tulis visi usahamu, pecah jadi misi kecil, lalu kerjakan sedikit tiap hari. Rutin usaha dan pribadi juga ada di sini.</p></div><div class="bawah" style="margin:0"><button class="tbl"' + aksi('awal', 1) + '>Mulai</button><label class="tbl garis" style="cursor:pointer">Pakai salinan data<input type="file" accept=".json,application/json" data-c="pulih" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label></div>';
+    if (ui.awal === 0) return '<div class="bawah" style="margin:auto 0;padding:0;gap:18px"><img src="ikon/ikon-192.png" alt="" width="84" height="84"><h1 style="font-size:34px">Satsetku</h1><p style="font-size:18px">Tentukan target usahamu, pecah jadi misi kecil, lalu kerjakan sedikit tiap hari. Rutin usaha dan pribadi juga ada di sini.</p></div><div class="bawah" style="margin:0"><button class="tbl"' + aksi('awal', 1) + '>Mulai</button><label class="tbl garis" style="cursor:pointer">Pakai salinan data<input type="file" accept=".json,application/json" data-c="pulih" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label></div>';
     if (ui.awal === 1) return '<h1>Usahamu apa saja?</h1><p class="redup">Tulis satu per satu. Nanti bisa ditambah atau diubah.</p>' + isian('usaha', 'Nama usaha', 'Tambah') +
       '<div class="tumpuk">' + s.usaha.map((u) => '<div class="pilihan"><span class="nama">' + aman(u.nama) + '</span><button class="cip"' + aksi('hapusUsahaAwal', u.id) + '>Hapus</button></div>').join('') + '</div>' +
-      '<div class="bawah"><button class="tbl"' + (s.usaha.length ? aksi('awal', 2) : aksi('awalBeres')) + '>' + (s.usaha.length ? 'Lanjut' : 'Lewati, pribadi saja') + '</button></div>';
-    if (ui.awal === 2 && s.usaha[ui.awalUsaha]) {
-      const u = s.usaha[ui.awalUsaha];
-      return '<p class="redup">Usaha ' + (ui.awalUsaha + 1) + ' dari ' + s.usaha.length + '</p><h1>Apa visi ' + aman(u.nama) + '?</h1><p class="redup">Mau jadi seperti apa usaha ini nanti? Satu kalimat saja.</p><form data-f="visiAwal" class="tumpuk" style="flex:1"><label for="visi">Visi</label><textarea id="visi" name="teks" maxlength="200">' + aman(u.visi) + '</textarea><div class="bawah"><button class="tbl" type="submit">Lanjut</button><button class="tautan" style="justify-content:center"' + aksi('lewatiVisi') + '>Isi nanti saja</button></div></form>';
-    }
+      '<div class="bawah"><button class="tbl"' + aksi('awalBeres') + '>' + (s.usaha.length ? 'Lanjut' : 'Lewati, pribadi saja') + '</button></div>';
     return layar.hari();
   };
 
@@ -103,11 +99,11 @@
     const d = D.daftarAktif(s), urut = d.filter((x) => !x.selesai).concat(d.filter((x) => x.selesai));
     const adaMisi = s.misi.some((m) => D.status(m) !== 2);
     const w = waktu(), sisa = (i) => ['usaha', 'pribadi'].reduce((n, j) => n + D.rutinHari(s, j, i, tgl).filter((r) => !D.rutinBeres(s, r.id, tgl)).length, 0);
-    return '<div class="atas"><div><h1>Hari Ini</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div><a class="tbl sedang ' + (D.waktuKini(new Date()) === 2 && s.tutup !== tgl ? 'kuning' : 'gelap') + '" href="#malam">Cek malam</a></div>' +
+    return '<div class="atas"><div><h1>Hari Ini</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div><a class="tbl sedang ' + (D.waktuKini(new Date()) === 3 && s.tutup !== tgl ? 'kuning' : 'gelap') + '" href="#malam">Cek malam</a></div>' +
       (rusak ? '<div class="catatan">Data lama tidak terbaca, tetapi masih disimpan di HP ini. Buka Lainnya untuk memulihkan dari salinan.</div>' : '') +
       '<section><div class="judul"><h2>Misi hari ini' + (d.length ? ' <small>' + d.filter((x) => x.selesai).length + '/' + d.length + '</small>' : '') + '</h2><a class="tautan" href="#pilih">Ambil misi</a></div>' +
       (urut.length ? '<div class="tumpuk">' + urut.map(barisMisi).join('') + '</div>' : '<div class="kosong"><span>' + (adaMisi ? 'Belum ada misi untuk hari ini. Ambil 1 sampai 3 saja.' : 'Belum ada misi. Tulis misi kecil pertamamu di Usaha.') + '</span><a class="tbl" href="#' + (adaMisi ? 'pilih' : 'usaha') + '">' + (adaMisi ? 'Ambil misi' : 'Tulis misi') + '</a></div>') + '</section>' +
-      '<div class="tab" role="group" aria-label="Waktu rutin">' + D.WAKTU.map((n, i) => '<button' + aksi('waktu', i) + tekan(i === w) + '>' + n + (sisa(i) ? ' (' + sisa(i) + ')' : '') + '</button>').join('') + '</div>' +
+      '<div class="tab" role="group" aria-label="Waktu rutin">' + D.WAKTU.map((n, i) => '<button' + aksi('waktu', i) + tekan(i === w) + '>' + n + (sisa(i) ? ' <span class="jml">' + sisa(i) + '</span>' : '') + '</button>').join('') + '</div>' +
       (s.usaha.length ? daftarRutin('usaha', 'Rutin usaha') : '') + daftarRutin('pribadi', 'Pribadi');
   };
 
@@ -126,6 +122,26 @@
       '<div class="bawah lekat"><a class="tbl" href="#hari">' + (n ? 'Mulai dengan ' + n + ' misi' : 'Kembali') + '</a></div>';
   };
 
+  const nol = (n) => n.toLocaleString('id-ID');
+  const tglPendek = (t) => { const d = D.keDate(t); return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+  function kartuTarget(u) {
+    const t = u.target, visi = u.visi ? '<div class="bawahan">Visi: ' + aman(u.visi) + '</div>' : '';
+    if (!t) return '<div class="visi"><div class="label">Target ' + aman(u.nama) + '</div><div class="teks">' + (u.capai.length ? 'Apa target berikutnya?' : 'Belum ada target') + '</div><div class="bawahan">Pilih satu hasil yang bisa dihitung, dengan batas waktu.</div><a class="tbl kuning" href="#target/' + u.id + '">Buat target</a>' + visi + '</div>';
+    const jadi = D.tercapai(u), sisa = D.selisih(tgl, t.sampai);
+    return '<div class="visi"><div class="atas"><span class="label">Target ' + aman(u.nama) + '</span><a class="tautan" href="#target/' + u.id + '" aria-label="Ubah target">Ubah</a></div><div class="teks">' + aman(t.teks) + '</div><div class="palang"><div style="width:' + Math.min(100, t.kini / t.angka * 100) + '%"></div></div>' +
+      '<div class="atas"><span class="capaian">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '</span>' + (jadi ? '' : t.angka <= 50 ? '<button class="tbl kuning sedang"' + aksi('tambahSatu', u.id) + ' aria-label="Tambah 1 ' + aman(t.satuan) + '">+1</button>' : '<a class="tbl kuning sedang" href="#target/' + u.id + '">Catat</a>') + '</div>' +
+      (jadi ? '<div class="label">Target tercapai!</div><button class="tbl kuning"' + aksi('capai', u.id) + '>Buat target berikutnya</button>' : '<div class="bawahan' + (sisa < 0 ? ' diam' : '') + '">' + (sisa < 0 ? 'Lewat ' + -sisa + ' hari dari ' + tglPendek(t.sampai) + '. Tekan Ubah untuk mengatur lagi.' : 'Sampai ' + tglPendek(t.sampai) + ', ' + (sisa ? 'sisa ' + sisa + ' hari' : 'hari ini')) + '</div>') + visi + '</div>';
+  }
+  layar.target = (uid) => {
+    const u = usaha(uid), t = u.target, awal = t ? t.sampai : D.tambahBulan(tgl, 3);
+    return '<div class="tumpuk"><div class="atas"><span class="redup">' + aman(u.nama) + '</span>' + kembali('usaha', 'Batal') + '</div><h1>' + (t ? 'Ubah target' : 'Target yang mau dicapai') + '</h1></div>' +
+      '<form data-f="target" data-x="' + uid + '" class="tumpuk" style="gap:18px"><div class="tumpuk"><label for="tt">Hasil apa?</label><textarea id="tt" name="teks" maxlength="200" placeholder="Contoh: Tambah pembeli yang konsisten langganan">' + aman(t ? t.teks : '') + '</textarea></div>' +
+      '<div class="tumpuk"><label for="ta">Berapa?</label><div class="isian"><input type="text" inputmode="numeric" id="ta" name="angka" maxlength="16" autocomplete="off" placeholder="3" style="flex:1" value="' + (t ? nol(t.angka) : '') + '"><input type="text" name="satuan" aria-label="Satuan" maxlength="30" autocomplete="off" placeholder="pembeli" style="flex:2" value="' + aman(t ? t.satuan : '') + '"></div></div>' +
+      (t ? '<div class="tumpuk"><label for="tk">Sudah tercapai berapa?</label><input type="text" inputmode="numeric" id="tk" name="kini" maxlength="16" autocomplete="off" value="' + nol(t.kini) + '"></div>' : '') +
+      '<div class="tumpuk"><label for="ts">Sampai kapan?</label><div class="cips">' + [1, 3, 6].map((n) => '<button class="terang"' + aksi('jangka', n) + tekan(D.tambahBulan(tgl, n) === awal) + '>' + n + ' bulan</button>').join('') + '</div><input type="date" id="ts" name="sampai" min="' + tgl + '" value="' + awal + '"></div>' +
+      '<button class="tbl" type="submit">Simpan target</button></form>' + (t ? tombolHapus('hapusTarget', uid, 'Hapus target ini') : '');
+  };
+
   layar.usaha = (uid) => {
     if (uid && usaha(uid)) ui.usaha = uid;
     const u = usaha(ui.usaha) || s.usaha[0];
@@ -139,17 +155,16 @@
     };
     return '<div class="atas"><h1>Usaha</h1><a class="tautan" href="#ubah/' + u.id + '">Ubah</a></div>' +
       '<div class="tab geser kuning" role="group" aria-label="Pilih usaha">' + s.usaha.map((x) => '<button' + aksi('bukaUsaha', x.id) + tekan(x === u) + '>' + aman(x.nama) + '</button>').join('') + '<button' + aksi('usahaBaru') + tekan(false) + '>+ Usaha</button></div>' +
-      '<div class="visi"><div class="label">Visi ' + aman(u.nama) + '</div>' + (u.visi ? '<div class="teks">' + aman(u.visi) + '</div>' : '<a class="tbl kuning sedang" href="#ubah/' + u.id + '">Tulis visinya</a>') +
-      (m.length ? '<div class="palang"><div style="width:' + Math.round(jadi.length / m.length * 100) + '%"></div></div><div class="bawahan"><span>' + jadi.length + ' dari ' + m.length + ' misi selesai</span><span' + (belum.length && g.diam >= 3 ? ' class="diam">Belum bergerak ' + g.diam + ' hari' : '>' + (g.minggu ? g.minggu + ' beres minggu ini' : '')) + '</span></div>' : '') + '</div>' +
+      kartuTarget(u) +
       isian('misi', 'Misi kecil baru', 'Tambah', '', u.id) +
-      '<section class="tumpuk"><h2>Misi kecil</h2>' + (belum.length ? belum.map(satu).join('') : '<div class="kosong">' + (m.length ? 'Semua misi sudah selesai. Apa berikutnya untuk visi ini?' : 'Tulis hal kecil yang mendekatkan ke visi, misalnya "Chat 3 calon pembeli".') + '</div>') +
+      '<section class="tumpuk"><div class="atas"><h2>Misi kecil' + (m.length ? ' <small>' + jadi.length + '/' + m.length + '</small>' : '') + '</h2>' + (belum.length && g.diam >= 3 ? '<span class="tanda">Belum bergerak ' + g.diam + ' hari</span>' : '') + '</div>' + (belum.length ? belum.map(satu).join('') : '<div class="kosong">' + (m.length ? 'Semua misi sudah selesai. Apa berikutnya untuk target ini?' : 'Tulis hal kecil yang mendekatkan ke target, misalnya "Chat 3 calon pembeli".') + '</div>') +
       (jadi.length ? '<button class="tautan"' + aksi('lihatSelesai') + ' aria-expanded="' + ui.selesai + '">' + (ui.selesai ? 'Tutup yang selesai' : 'Lihat ' + jadi.length + ' yang selesai') + '</button>' + (ui.selesai ? jadi.slice().reverse().map(satu).join('') : '') : '') + '</section>';
   };
 
   layar.ubah = (uid) => {
     const baru = uid === 'baru', u = baru ? { id: 'baru', nama: '', visi: '' } : usaha(uid); if (!u) return null;
     const n = s.misi.filter((m) => m.usaha === uid).length;
-    return '<div class="atas"><h1>' + (baru ? 'Usaha baru' : 'Ubah usaha') + '</h1>' + kembali('usaha', 'Batal') + '</div><form data-f="ubahUsaha" data-x="' + u.id + '" class="tumpuk lega"><div class="tumpuk"><label for="nm">Nama usaha</label><input type="text" id="nm" name="nama" maxlength="60" autocomplete="off" value="' + aman(u.nama) + '"></div><div class="tumpuk"><label for="vs">Visi</label><textarea id="vs" name="teks" maxlength="200">' + aman(u.visi) + '</textarea></div><button class="tbl" type="submit">Simpan</button></form>' + (baru ? '' : tombolHapus('hapusUsaha', u.id, 'Hapus usaha ini' + (n ? ' dan ' + n + ' misinya' : '')));
+    return '<div class="atas"><h1>' + (baru ? 'Usaha baru' : 'Ubah usaha') + '</h1>' + kembali('usaha', 'Batal') + '</div><form data-f="ubahUsaha" data-x="' + u.id + '" class="tumpuk lega"><div class="tumpuk"><label for="nm">Nama usaha</label><input type="text" id="nm" name="nama" maxlength="60" autocomplete="off" value="' + aman(u.nama) + '"></div><div class="tumpuk"><label for="vs">Visi besar <span class="redup">(boleh kosong)</span></label><textarea id="vs" name="teks" maxlength="200">' + aman(u.visi) + '</textarea></div><button class="tbl" type="submit">Simpan</button></form>' + (baru ? '' : tombolHapus('hapusUsaha', u.id, 'Hapus usaha ini' + (n ? ' dan ' + n + ' misinya' : '')));
   };
 
   layar.misi = (mid) => {
@@ -176,7 +191,7 @@
     const tag = j === 'usaha' ? s.usaha.map((u) => [u.id, u.nama]) : D.KATEGORI.map((k) => [k, k]);
     return '<div class="atas"><h1>Atur kegiatan</h1>' + kembali('hari') + '</div>' +
       (s.usaha.length ? '<div class="dobel"><button' + aksi('jenis', 'usaha') + tekan(j === 'usaha') + '>Rutin usaha</button><button' + aksi('jenis', 'pribadi') + tekan(j === 'pribadi') + '>Pribadi</button></div>' : '') +
-      '<div class="tab">' + D.WAKTU.map((n, i) => '<button' + aksi('aturWaktu', i) + tekan(i === w) + '>' + n + ' (' + s.rutin.filter((r) => r.jenis === j && r.waktu === i).length + ')</button>').join('') + '</div>' +
+      '<div class="tab">' + D.WAKTU.map((n, i) => '<button' + aksi('aturWaktu', i) + tekan(i === w) + '>' + n + ' <span class="jml">' + s.rutin.filter((r) => r.jenis === j && r.waktu === i).length + '</span></button>').join('') + '</div>' +
       isian('rutin', (j === 'usaha' ? 'Rutin usaha baru, ' : 'Kegiatan pribadi baru, ') + D.WAKTU[w].toLowerCase(), 'Tambah') +
       '<div class="tumpuk">' + (d.length ? d.map((r) => {
         const b = ui.buka === r.id, nm = (tag.find((x) => x[0] === r.tag) || ['', ''])[1];
@@ -211,7 +226,7 @@
     return '<div class="tumpuk lega" style="margin:auto 0"><h1 style="font-size:34px">Hari ini selesai. Selamat istirahat.</h1><p class="redup">' + (beres ? beres + ' misi beres hari ini.' : 'Besok pagi tinggal ambil misi berikutnya.') + '</p></div><div class="bawah" style="margin:0"><button class="tbl kuning"' + aksi('malamPilih') + '>Pilih misi besok</button><button class="tbl garis"' + aksi('tutupMalam') + '>Selesai</button></div>';
   };
 
-  layar.nanti = () => '<div class="tumpuk"><h1>Nanti Dulu</h1><p class="redup">Taruh ide baru di sini, lalu kembali ke misi hari ini.</p></div>' + isian('ide', 'Ide baru', 'Simpan') + '<div class="tumpuk">' + (s.ide.length ? s.ide.slice().reverse().map((d) => {
+  layar.nanti = () => '<div class="tumpuk"><h1>Ide</h1><p class="redup">Kepikiran sesuatu saat sedang mengerjakan hal lain? Titip di sini. Kalau nanti masih terasa bagus, jadikan misi.</p></div>' + isian('ide', 'Ide baru', 'Simpan') + '<div class="tumpuk">' + (s.ide.length ? s.ide.slice().reverse().map((d) => {
     const b = ui.buka === d.id;
     return '<div class="kartu"><button class="baris"' + aksi('buka', d.id) + ' aria-expanded="' + b + '"><span class="nama" style="font-weight:700">' + aman(d.teks) + '</span><span class="tautan">' + (b ? 'Tutup' : 'Buka') + '</span></button>' + (b ? '<div class="tumpuk" style="padding:4px 0 10px"><form data-f="ubahIde" data-x="' + d.id + '" class="isian"><input type="text" name="teks" maxlength="200" autocomplete="off" aria-label="Ide" value="' + aman(d.teks) + '"><button class="tbl" type="submit">Simpan</button></form>' + (s.usaha.length ? '<p class="redup kecil">Jadikan misi untuk:</p><div class="cips">' + s.usaha.map((u) => '<button' + aksi('jadiMisi', d.id, u.id) + '>' + aman(u.nama) + '</button>').join('') + '</div>' : '') + tombolHapus('hapusIde', d.id, 'Hapus ide ini') + '</div>' : '') + '</div>';
   }).join('') : '<div class="kosong">Belum ada ide yang disimpan.</div>') + '</div>';
@@ -220,21 +235,22 @@
     const g = s.usaha.map((u) => [u, D.gerak(s, u.id, tgl)]);
     return '<h1>Lainnya</h1>' +
       (g.length ? '<section class="tumpuk"><h2>7 hari terakhir</h2><div class="kartu">' + g.map(([u, x]) => '<div class="baris" style="justify-content:space-between"><span class="nama">' + aman(u.nama) + '</span><span class="redup kecil">' + (x.minggu ? x.minggu + ' beres' : 'belum ada yang beres') + '</span></div>').join('') + '</div></section>' : '') +
+      (s.usaha.some((u) => u.capai.length) ? '<section class="tumpuk"><h2>Target tercapai</h2><div class="kartu">' + s.usaha.map((u) => u.capai.slice().reverse().map((c) => '<div class="baris"><span class="dua"><span class="nama">' + aman(c.teks) + '</span><span class="redup kecil">' + aman(u.nama) + ', ' + nol(c.angka) + ' ' + aman(c.satuan) + ', ' + tglPendek(c.tgl) + '</span></span><button class="tautan"' + (ui.yakin === 'hapusCapaian' + c.id ? ' style="color:var(--merah)"' : '') + aksi('yakin', 'hapusCapaian', c.id) + '>' + (ui.yakin === 'hapusCapaian' + c.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('')).join('') + '</div></section>' : '') +
       '<section class="tumpuk"><h2>Pelajaran</h2>' + (s.pelajaran.length ? '<div class="kartu">' + s.pelajaran.slice().reverse().slice(0, ui.semua.pj ? 999 : 5).map((p) => '<div class="baris"><span class="dua"><span class="nama">' + aman(p.teks) + '</span><span class="redup kecil">' + tglTeks(p.tgl) + '</span></span><button class="tautan" ' + (ui.yakin === 'hapusPelajaran' + p.id ? 'style="color:var(--merah)"' : '') + aksi('yakin', 'hapusPelajaran', p.id) + '>' + (ui.yakin === 'hapusPelajaran' + p.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('') + '</div>' + (s.pelajaran.length > 5 ? '<button class="tautan"' + aksi('semua', 'pj') + '>' + (ui.semua.pj ? 'Ringkas' : 'Lihat semua') + '</button>' : '') : '<div class="kosong">Pelajaran dari cek malam akan terkumpul di sini.</div>') + '</section>' +
       '<section class="tumpuk"><h2>Salinan data</h2><p class="redup">Data hanya ada di HP ini. Simpan salinannya seminggu sekali supaya tidak hilang kalau HP rusak atau data browser dihapus.</p><button class="tbl"' + aksi('salin') + '>Simpan salinan</button><label class="tbl garis" style="cursor:pointer">Pulihkan dari salinan<input type="file" accept=".json,application/json" data-c="pulih" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label></section>' +
       (pasang ? '<button class="tbl gelap"' + aksi('pasang') + '>Pasang di layar utama</button>' : '') + '<p class="redup kecil">Satsetku versi ' + VERSI + '</p>';
   };
 
   /* ---------- Gambar layar ---------- */
-  const MENU = [['hari', 'Hari Ini'], ['usaha', 'Usaha'], ['nanti', 'Nanti Dulu'], ['lainnya', 'Lainnya']];
+  const MENU = [['hari', 'Hari Ini'], ['usaha', 'Usaha'], ['nanti', 'Ide'], ['lainnya', 'Lainnya']];
   let terakhir = '', digambar = null;
   const rute = () => location.hash.slice(1).split('/');
   function gambar() {
     let [n, x] = rute();
     if (!s.mulai) n = 'awal'; else if (!layar[n] || n === 'awal') n = 'hari';
     if (n !== 'malam' && n !== 'misi') ui.malam = null;
-    if ((n === 'misi' && !D.cari(s.misi, x)) || (n === 'ubah' && x !== 'baru' && !usaha(x))) n = 'hari';
-    const halaman = n + '/' + (n === 'usaha' ? '' : x || '') + (n === 'awal' ? ui.awal + '-' + ui.awalUsaha : '');
+    if ((n === 'misi' && !D.cari(s.misi, x)) || (n === 'ubah' && x !== 'baru' && !usaha(x)) || (n === 'target' && !usaha(x))) n = 'hari';
+    const halaman = n + '/' + (n === 'usaha' ? '' : x || '') + (n === 'awal' ? ui.awal : '');
     const pindah = halaman !== terakhir;
     if (pindah) { ui.yakin = ''; ui.ubah = ''; ui.buka = ''; if (!pesan.querySelector('button')) pesan.innerHTML = ''; }
     const h = layar[n](x), f = document.activeElement;
@@ -258,13 +274,12 @@
   function malamMaju() { ui.malam.i++; }
   function tutupHari() { s.tutup = tgl; ui.malam.tahap = 'beres'; }
   const A = {
-    awal: (n) => { ui.awal = +n; ui.awalUsaha = 0; },
+    awal: (n) => { ui.awal = +n; },
     hapusUsahaAwal: (i) => D.hapusUsaha(s, i),
-    lewatiVisi: () => { if (++ui.awalUsaha >= s.usaha.length) A.awalBeres(); },
     awalBeres: () => {
       s.mulai = true; ui.usaha = '';
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-      history.replaceState(null, '', '#hari');
+      history.replaceState(null, '', s.usaha.length ? '#usaha' : '#hari');
     },
     waktu: (i) => { ui.waktu = +i === D.waktuKini(new Date()) ? null : +i; },
     semua: (k) => { ui.semua[k] = !ui.semua[k]; },
@@ -275,6 +290,11 @@
     rutin: (i) => D.centangRutin(s, i, tgl),
     bukaUsaha: (i) => { ui.usaha = i; ui.selesai = false; },
     usahaBaru: () => { ke('ubah/baru'); },
+    tambahSatu: (i) => {
+      const t = usaha(i).target; t.kini += 1;
+      kabar('Jadi ' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + t.satuan + '.', 'Batal', () => { const x = usaha(i); if (x && x.target && x.target.kini) x.target.kini -= 1; simpan(); gambar(); });
+    },
+    capai: (i) => { pesan.innerHTML = ''; D.simpanCapaian(usaha(i), tgl); ke('target/' + i); },
     lihatSelesai: () => { ui.selesai = !ui.selesai; },
     setStatus: (i, n) => { const m = D.cari(s.misi, i); m.selesai = +n === 2 ? (m.selesai || tgl) : ''; m.sebagian = +n === 1; },
     langkah: (l, m) => D.centangLangkah(D.cari(s.misi, m), l, tgl),
@@ -304,6 +324,8 @@
     pasang: () => { pasang.prompt(); pasang.userChoice.finally(() => { pasang = null; gambar(); }); }
   };
   const H = {
+    hapusTarget: (i) => { hapusDenganBatal('Target dihapus.', () => { usaha(i).target = null; }); ke('usaha'); },
+    hapusCapaian: (i) => hapusDenganBatal('Capaian dihapus.', () => s.usaha.forEach((u) => { u.capai = u.capai.filter((c) => c.id !== i); })),
     hapusUsaha: (i) => { hapusDenganBatal('Usaha dihapus.', () => D.hapusUsaha(s, i)); ke('usaha'); },
     hapusMisi: (i) => { hapusDenganBatal('Misi dihapus.', () => D.hapusMisi(s, i)); ke(ui.malam ? 'malam' : 'usaha'); },
     hapusLangkah: (l) => { const m = s.misi.find((x) => D.cari(x.langkah, l)); hapusDenganBatal('Langkah dihapus.', () => D.hapusLangkah(s, m, l)); },
@@ -311,8 +333,12 @@
     hapusIde: (i) => hapusDenganBatal('Ide dihapus.', () => { s.ide = s.ide.filter((x) => x.id !== i); }),
     hapusPelajaran: (i) => hapusDenganBatal('Pelajaran dihapus.', () => { s.pelajaran = s.pelajaran.filter((x) => x.id !== i); })
   };
+  function tandaiJangka() { const v = isi.querySelector('#ts').value; isi.querySelectorAll('[data-a=jangka]').forEach((c) => c.setAttribute('aria-pressed', String(D.tambahBulan(tgl, +c.dataset.x) === v))); }
+  isi.addEventListener('input', (e) => { if (e.target.id === 'ts') tandaiJangka(); });
   isi.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]'); if (!b) return;
+    // Pilihan jangka waktu hanya mengisi tanggal, supaya ketikan di formulir tidak hilang.
+    if (b.dataset.a === 'jangka') { isi.querySelector('#ts').value = D.tambahBulan(tgl, +b.dataset.x); tandaiJangka(); return; }
     segarkan();
     if (b.dataset.a !== 'yakin') ui.yakin = '';
     A[b.dataset.a](b.dataset.x, b.dataset.y);
@@ -321,8 +347,7 @@
 
   /* ---------- Isian ---------- */
   const F = {
-    usaha: (t) => { const u = { id: D.id(), nama: t.slice(0, 60), visi: '', dibuat: tgl }; s.usaha.push(u); ui.usaha = u.id; },
-    visiAwal: (t) => { s.usaha[ui.awalUsaha].visi = t; A.lewatiVisi(); },
+    usaha: (t) => { ui.usaha = D.tambahUsaha(s, t.slice(0, 60), tgl).id; },
     misi: (t, u) => { D.tambahMisi(s, u, t, tgl); },
     langkah: (t, m) => { D.tambahLangkah(s, D.cari(s.misi, m), t); },
     rutin: (t) => {
@@ -331,17 +356,24 @@
     },
     ide: (t) => { s.ide.push({ id: D.id(), teks: t }); },
     ubahUsaha: (t, i, y, f) => { const n = f.nama.value.trim(); if (!n) { kabar('Nama usaha masih kosong.'); return; } if (i === 'baru') { F.usaha(n); i = ui.usaha; } const u = usaha(i); u.nama = n; u.visi = t; ke('usaha/' + i); },
+    target: (t, i, y, f) => {
+      const u = usaha(i), angka = +f.angka.value.replace(/\D/g, ''), kiniBaru = f.kini ? +f.kini.value.replace(/\D/g, '') : 0;
+      u.target = { teks: t, angka, satuan: f.satuan.value.trim(), kini: kiniBaru, sampai: f.sampai.value };
+      ui.usaha = i; ke('usaha');
+    },
     ubahMisi: (t, i) => { D.cari(s.misi, i).teks = t; ui.ubah = ''; },
     ubahLangkah: (t, l, m) => { D.cari(D.cari(s.misi, m).langkah, l).teks = t; ui.ubah = ''; },
     ubahRutin: (t, i) => { D.cari(s.rutin, i).teks = t; ui.buka = ''; },
     ubahIde: (t, i) => { D.cari(s.ide, i).teks = t; ui.buka = ''; },
     pelajaran: (t) => { const p = s.pelajaran.find((x) => x.tgl === tgl); if (p) p.teks = t; else s.pelajaran.push({ id: D.id(), tgl, teks: t }); tutupHari(); }
   };
-  const BOLEH_KOSONG = { visiAwal: 1, ubahUsaha: 1 }, TETAP = { usaha: 1, misi: 1, langkah: 1, ide: 1 };
+  const BOLEH_KOSONG = { ubahUsaha: 1 }, TETAP = { usaha: 1, misi: 1, langkah: 1, ide: 1 };
   isi.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target, n = f.dataset.f, t = f.teks.value.trim();
     if (!t && !BOLEH_KOSONG[n]) { kabar('Isiannya masih kosong.'); f.teks.focus(); return; }
+    if (n === 'target' && !+f.angka.value.replace(/\D/g, '')) { kabar('Isi angkanya dulu, misalnya 3.'); f.angka.focus(); return; }
+    if (n === 'target' && !f.sampai.value) { kabar('Pilih batas waktunya dulu.'); f.sampai.focus(); return; }
     segarkan(); ui.yakin = '';
     F[n](t, f.dataset.x, f.dataset.y, f);
     simpan(); gambar();

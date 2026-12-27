@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const MAKS_MISI = 3;
-  const WAKTU = ['Pagi', 'Sore', 'Malam'];
+  const WAKTU = ['Pagi', 'Siang', 'Sore', 'Malam'];
   const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   const KATEGORI = ['Ibadah', 'Sosial', 'Belajar'];
   let urut = 0;
@@ -15,10 +15,25 @@
   function geser(t, n) { const d = keDate(t); d.setDate(d.getDate() + n); return tulis(d); }
   const selisih = (a, b) => Math.round((keDate(b) - keDate(a)) / 864e5);
   const hariKe = (t) => (keDate(t).getDay() + 6) % 7;
-  function waktuKini(now) { const h = now.getHours(); return h >= 3 && h < 11 ? 0 : h >= 11 && h < 17 ? 1 : 2; }
+  function waktuKini(now) { const h = now.getHours(); return h >= 3 && h < 11 ? 0 : h >= 11 && h < 15 ? 1 : h >= 15 && h < 18 ? 2 : 3; }
 
-  const kosong = () => ({ v: 1, mulai: false, usaha: [], misi: [], aktif: [], rutin: [], centang: {}, ide: [], pelajaran: [], tutup: '' });
+  const kosong = () => ({ v: 2, mulai: false, usaha: [], misi: [], aktif: [], rutin: [], centang: {}, ide: [], pelajaran: [], tutup: '' });
   const cari = (arr, i) => arr.find((x) => x.id === i);
+
+  /* Usaha dan targetnya: satu target aktif, yang tercapai dicatat di daftar capai. */
+  function tambahUsaha(s, nama, tgl) { const u = { id: id(), nama, visi: '', dibuat: tgl, target: null, capai: [] }; s.usaha.push(u); return u; }
+  function tambahBulan(t, n) {
+    const d = keDate(t), h = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + n);
+    d.setDate(Math.min(h, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return tulis(d);
+  }
+  const tercapai = (u) => !!u.target && u.target.kini >= u.target.angka;
+  function simpanCapaian(u, tgl) {
+    if (!tercapai(u)) return;
+    u.capai.push({ id: id(), teks: u.target.teks, angka: u.target.angka, satuan: u.target.satuan, tgl });
+    u.target = null;
+  }
 
   /* Misi: status 0 belum, 1 sebagian, 2 selesai */
   const hitung = (m) => ({ beres: m.langkah.filter((l) => l.selesai).length, semua: m.langkah.length });
@@ -138,19 +153,24 @@
 
   /* Salinan data: hanya menerima bentuk yang dikenal, supaya file yang salah tidak merusak isi aplikasi. */
   function periksa(d) {
-    if (!d || typeof d !== 'object' || d.v !== 1 || !Array.isArray(d.usaha) || !Array.isArray(d.misi)) return null;
+    if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2) || !Array.isArray(d.usaha) || !Array.isArray(d.misi)) return null;
     const teks = (x, n) => (typeof x === 'string' ? x.slice(0, n || 300) : '');
     const kode = (x) => (typeof x === 'string' && /^[a-z0-9]{1,40}$/i.test(x) ? x : '');
     const tg = (x) => (typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) ? x : '');
     const arr = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : []);
+    const bulat = (x) => (Number.isFinite(x) && x >= 0 ? Math.min(Math.floor(x), 1e12) : 0);
+    // Versi 1 hanya punya Pagi, Sore, Malam. Kegiatan sore tetap di sore.
+    const jam = (w) => { const x = d.v === 1 ? [0, 2, 3][w] : w; return [0, 1, 2, 3].includes(x) ? x : 0; };
+    const sasaran = (x) => (x && typeof x === 'object' && teks(x.teks) && bulat(x.angka) && tg(x.sampai) ? { teks: teks(x.teks), angka: bulat(x.angka), satuan: teks(x.satuan, 30), kini: bulat(x.kini), sampai: tg(x.sampai) } : null);
     const s = kosong();
     s.mulai = true; s.tutup = tg(d.tutup);
-    s.usaha = arr(d.usaha).map((u) => ({ id: kode(u.id), nama: teks(u.nama, 60), visi: teks(u.visi), dibuat: tg(u.dibuat) })).filter((u) => u.id && u.nama);
+    s.usaha = arr(d.usaha).map((u) => ({ id: kode(u.id), nama: teks(u.nama, 60), visi: teks(u.visi), dibuat: tg(u.dibuat), target: sasaran(u.target),
+      capai: arr(u.capai).map((c) => ({ id: kode(c.id), teks: teks(c.teks), angka: bulat(c.angka), satuan: teks(c.satuan, 30), tgl: tg(c.tgl) })).filter((c) => c.id && c.teks && c.tgl) })).filter((u) => u.id && u.nama);
     const ada = (i) => s.usaha.some((u) => u.id === i);
     s.misi = arr(d.misi).map((m) => ({ id: kode(m.id), usaha: kode(m.usaha), teks: teks(m.teks), sebagian: !!m.sebagian, selesai: tg(m.selesai), dibuat: tg(m.dibuat),
       langkah: arr(m.langkah).map((l) => ({ id: kode(l.id), teks: teks(l.teks), selesai: tg(l.selesai) })).filter((l) => l.id && l.teks) })).filter((m) => m.id && m.teks && ada(m.usaha));
     s.aktif = arr(d.aktif).map((a) => ({ id: kode(a.id), misi: kode(a.misi), langkah: kode(a.langkah), tgl: tg(a.tgl), tunda: Math.max(0, Math.floor(Number(a.tunda)) || 0) })).filter((a) => a.id && a.tgl && lihatAktif(s, a));
-    s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: teks(r.tag, 40), teks: teks(r.teks), waktu: [0, 1, 2].includes(r.waktu) ? r.waktu : 0,
+    s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: teks(r.tag, 40), teks: teks(r.teks), waktu: jam(r.waktu),
       hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1] }))
       .filter((r) => r.id && r.teks && (r.jenis === 'usaha' ? ada(r.tag) : KATEGORI.includes(r.tag)));
     if (d.centang && typeof d.centang === 'object') Object.keys(d.centang).forEach((k) => {
@@ -162,7 +182,7 @@
     return s;
   }
 
-  const D = { MAKS_MISI, WAKTU, HARI, KATEGORI, id, tanggal, keDate, geser, hariKe, waktuKini, kosong, cari, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
+  const D = { MAKS_MISI, WAKTU, HARI, KATEGORI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
     daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, rutinBeres, centangRutin, rutinHari, labelHari, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);

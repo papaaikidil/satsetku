@@ -1,11 +1,11 @@
 const t = require('node:test'), a = require('node:assert'), fs = require('fs'), path = require('path');
 const D = require('../data.js');
 const T = '2027-01-04'; // Senin
-function isi() { const s = D.kosong(); s.usaha.push({ id: 'u1', nama: 'A', visi: '', dibuat: '2027-01-01' }, { id: 'u2', nama: 'B', visi: '', dibuat: T }); return s; }
+function isi() { const s = D.kosong(); D.tambahUsaha(s, 'A', '2027-01-01').id = 'u1'; D.tambahUsaha(s, 'B', T).id = 'u2'; return s; }
 t('hari berganti jam 3 pagi', () => {
   a.equal(D.tanggal(new Date(2027, 0, 5, 1, 0)), T); a.equal(D.tanggal(new Date(2027, 0, 5, 3, 0)), '2027-01-05');
   a.equal(D.hariKe(T), 0); a.equal(D.geser('2026-12-31', 1), '2027-01-01');
-  a.deepEqual([2, 3, 10, 11, 16, 17, 23].map((h) => D.waktuKini(new Date(2027, 0, 4, h))), [2, 0, 0, 1, 1, 2, 2]);
+  a.deepEqual([2, 3, 10, 11, 14, 15, 17, 18, 23].map((h) => D.waktuKini(new Date(2027, 0, 4, h))), [3, 0, 0, 1, 1, 2, 2, 3, 3]);
 });
 t('paling banyak 3 misi belum selesai', () => {
   const s = isi(), m = [1, 2, 3, 4].map((i) => D.tambahMisi(s, 'u1', 'm' + i, T));
@@ -37,6 +37,18 @@ t('rutin sesuai hari dan tidak menumpuk', () => {
   a.equal(D.rutinHari(s, 'usaha', 1, T).length, 1); a.equal(D.rutinHari(s, 'usaha', 1, '2027-01-05').length, 0); a.equal(D.labelHari(r.hari), 'Sen, Kam');
   D.centangRutin(s, r.id, T); a.ok(D.rutinBeres(s, r.id, T)); a.ok(!D.rutinBeres(s, r.id, '2027-01-07'));
 });
+t('target: batas waktu, capaian, salinan', () => {
+  a.equal(D.tambahBulan('2027-01-31', 1), '2027-02-28'); a.equal(D.tambahBulan('2026-12-27', 3), '2027-03-27'); a.equal(D.selisih(T, '2027-03-31'), 86);
+  const s = isi(), u = s.usaha[0]; s.mulai = true; u.target = { teks: 'x', angka: 2, satuan: 'pembeli', kini: 1, sampai: '2027-03-31' };
+  D.simpanCapaian(u, T); a.ok(u.target); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  u.target.kini = 2; a.ok(D.tercapai(u)); D.simpanCapaian(u, T); a.equal(u.target, null); a.equal(u.capai.length, 1); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+});
+t('data versi 1 dibawa: sore tetap sore, malam tetap malam, visi tetap ada', () => {
+  const r = (id, waktu) => ({ id, jenis: 'pribadi', tag: 'Ibadah', teks: id, waktu, hari: [1, 1, 1, 1, 1, 1, 1] });
+  const s = D.periksa({ v: 1, usaha: [{ id: 'u', nama: 'A', visi: 'besar' }], misi: [], rutin: [r('a', 0), r('b', 1), r('c', 2)] });
+  a.equal(s.v, 2); a.deepEqual(s.rutin.map((x) => D.WAKTU[x.waktu]), ['Pagi', 'Sore', 'Malam']); a.equal(s.usaha[0].visi, 'besar'); a.equal(s.usaha[0].target, null);
+  a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))).rutin, s.rutin);
+});
 t('gerak usaha', () => {
   const s = isi(); a.deepEqual(D.gerak(s, 'u1', T), { minggu: 0, diam: 3 });
   const m = D.tambahMisi(s, 'u1', 'x', T); m.selesai = '2027-01-02'; a.deepEqual(D.gerak(s, 'u1', T), { minggu: 1, diam: 2 });
@@ -49,7 +61,7 @@ t('salinan data bolak-balik dan menolak file salah', () => {
   const s = isi(); s.mulai = true; const m = D.tambahMisi(s, 'u1', '<b>x', T); D.ambil(s, m.id, T); D.tambahLangkah(s, m, 'l'); const r = D.tambahRutin(s, 'pribadi', 'Ibadah', 'p', 0); D.centangRutin(s, r.id, T);
   s.ide.push({ id: 'i', teks: 'ide' }); s.pelajaran.push({ id: 'p', tgl: T, teks: 'p' });
   a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
-  [null, 1, {}, { v: 2, usaha: [], misi: [] }, []].forEach((x) => a.equal(D.periksa(x), null));
+  [null, 1, {}, { v: 9, usaha: [], misi: [] }, []].forEach((x) => a.equal(D.periksa(x), null));
   a.equal(D.periksa({ v: 1, usaha: [{ id: '"><img', nama: 'x' }], misi: [] }).usaha.length, 0);
 });
 t('versi sw.js dan app.js sama, semua file simpanan ada', () => {

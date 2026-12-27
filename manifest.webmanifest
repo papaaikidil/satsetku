@@ -1,7 +1,7 @@
 {
   "name": "Satsetku",
   "short_name": "Satsetku",
-  "description": "Visi, misi kecil, dan rutin harian dalam satu layar.",
+  "description": "Target, misi kecil, dan rutin harian dalam satu layar.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
