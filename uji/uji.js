@@ -72,6 +72,11 @@ t('misi kembali ke ide dan jadi misi lagi, langkahnya utuh', () => {
   const b = D.ideJadiMisi(s, d.id, 'u2', T); a.equal(b.usaha, 'u2'); a.equal(b.langkah.length, 2); a.equal(D.status(b), 1); a.equal(s.ide.length, 0);
   n.selesai = T; a.equal(D.kembaliKeIde(s, n.id), null); a.equal(s.misi.length, 2);
 });
+t('tautan Google Calendar', () => {
+  const p = (g) => new URL(D.tautanKalender({ teks: 'Kirim & cek #1', tgl: '2026-12-31', jam: '', ...g }, 'A', 'Asia/Jakarta')).searchParams;
+  a.equal(p({}).get('dates'), '20261231/20270101'); a.equal(p({}).get('text'), 'Kirim & cek #1'); a.equal(p({}).get('ctz'), 'Asia/Jakarta');
+  a.equal(p({ jam: '09:05' }).get('dates'), '20261231T090500/20261231T100500'); a.equal(p({ jam: '23:30' }).get('dates'), '20261231T233000/20270101T003000');
+});
 t('gerak usaha', () => {
   const s = isi(); a.deepEqual(D.gerak(s, 'u1', T), { minggu: 0, diam: 3 });
   const m = D.tambahMisi(s, 'u1', 'x', T); m.selesai = '2027-01-02'; a.deepEqual(D.gerak(s, 'u1', T), { minggu: 1, diam: 2 });

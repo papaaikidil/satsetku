@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 17;
+  const VERSI = 18;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -111,7 +111,7 @@
         '<div class="tumpuk"><label for="ts">Tanggal berapa?</label><div class="cips">' + cepat.map((c) => { const t = D.geser(tgl, c[0]); return '<button' + aksi('isiTgl', t) + tekan(t === g.tgl) + '>' + c[1] + '</button>'; }).join('') + '</div><input type="date" id="ts" name="sampai" value="' + g.tgl + '"></div>' +
         '<div class="tumpuk"><label for="aj">Jam berapa? <span class="redup">(boleh kosong)</span></label><input type="time" id="aj" name="jam" value="' + g.jam + '"></div>' +
         '<fieldset><legend>Untuk apa?</legend><div class="cips">' + untuk.map((u) => '<label class="radio"><input type="radio" name="untuk" value="' + u[0] + ':' + u[1] + '"' + (u[0] === g.jenis && u[1] === g.tag ? ' checked' : '') + '><span>' + aman(u[2]) + '</span></label>').join('') + '</div></fieldset>' +
-        '<button class="tbl" type="submit">Simpan agenda</button></form>' + (baru ? '' : tombolHapus('hapusAgenda', g.id, 'Hapus agenda ini'));
+        '<div class="tumpuk"><button class="tbl" type="submit">Simpan agenda</button><button class="tbl garis" type="submit" value="kalender">Simpan + Google Calendar</button><p class="redup kecil">Pilih yang kedua kalau perlu notifikasi bunyi di HP. Kalender akan terbuka dengan isian terisi, tinggal tekan Simpan di sana.</p></div></form>' + (baru ? '' : tombolHapus('hapusAgenda', g.id, 'Hapus agenda ini'));
     }
     const d = D.agendaNanti(s), jadi = s.agenda.filter((g) => g.selesai).sort((a, b) => b.selesai.localeCompare(a.selesai));
     return '<div class="atas"><h1>Agenda</h1>' + kembali('hari') + '</div><p class="redup">Kegiatan di tanggal tertentu. Muncul di Hari Ini mulai sehari sebelumnya, dan ditanya lagi sehari sesudahnya kalau belum dicentang.</p><a class="tbl" href="#agenda/baru">Tambah agenda</a>' +
@@ -467,10 +467,16 @@
       if (f.ulang && f.ulang.value === '0') D.cari(s.rutin, ui.buka).sekali = tgl;
       kabar('Sudah ditambahkan. Sentuh Ganti kalau ada yang perlu diubah.');
     },
-    agenda: (t, i, y, f) => {
+    agenda: (t, i, y, f, tombol) => {
       const [jenis, tag] = f.untuk.value.split(':'), isiBaru = { teks: t, tgl: f.sampai.value, jam: f.jam.value.slice(0, 5), jenis, tag };
-      if (i === 'baru') s.agenda.push(Object.assign({ id: D.id(), selesai: '' }, isiBaru)); else Object.assign(D.cari(s.agenda, i), isiBaru);
-      ke('hari'); setTimeout(() => kabar('Agenda disimpan untuk ' + tglTeks(isiBaru.tgl) + '.'));
+      let g = D.cari(s.agenda, i);
+      const kalender = tombol === 'kalender', perluUbah = g && g.kalender && !kalender && ['teks', 'tgl', 'jam'].some((k) => g[k] !== isiBaru[k]);
+      if (g) Object.assign(g, isiBaru); else s.agenda.push(g = Object.assign({ id: D.id(), selesai: '' }, isiBaru));
+      if (kalender) {
+        g.kalender = 1;
+        window.open(D.tautanKalender(g, namaTag(g), Intl.DateTimeFormat().resolvedOptions().timeZone), '_blank', 'noopener');
+      }
+      ke('hari'); setTimeout(() => kabar(perluUbah ? 'Agenda diubah. Ubah juga di Google Calendar ya.' : 'Agenda disimpan untuk ' + tglTeks(isiBaru.tgl) + '.'));
     },
     jenis: (t) => { t = t.slice(0, 24); if (D.samaNama(s, t)) kabar('Jenis ' + t + ' sudah ada.'); else { D.tambahJenis(s, t); kabar('Jenis ' + t + ' ditambahkan.'); } },
     ubahJenis: (t, i) => { if (D.samaNama(s, t, i)) { kabar('Jenis ' + t + ' sudah ada.'); return; } D.cari(s.kategori, i).nama = t; ui.buka = ''; },
@@ -495,7 +501,7 @@
     if (n === 'target' && f.satuan.value.trim() && !+f.angka.value.replace(/\D/g, '')) { kabar('Isi jumlahnya juga, atau kosongkan kolom Apanya.'); f.querySelectorAll('details')[1].open = true; f.angka.focus(); return; }
     if (n === 'agenda' && !f.sampai.value) { kabar('Pilih tanggalnya dulu.'); f.sampai.focus(); return; }
     segarkan(); ui.yakin = '';
-    F[n](t, f.dataset.x, f.dataset.y, f);
+    F[n](t, f.dataset.x, f.dataset.y, f, e.submitter && e.submitter.value);
     simpan(); gambar();
     if (TETAP[n]) { const i = el('f-' + n); if (i) i.focus(); }
   });

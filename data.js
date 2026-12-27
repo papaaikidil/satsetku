@@ -169,6 +169,18 @@
   const urutAgenda = (d) => d.slice().sort((a, b) => (a.tgl + (a.jam || '99')).localeCompare(b.tgl + (b.jam || '99')));
   const agendaDekat = (s, tgl) => urutAgenda(s.agenda.filter((g) => (g.selesai ? g.selesai === tgl : selisih(tgl, g.tgl) <= 1)));
   const agendaNanti = (s) => urutAgenda(s.agenda.filter((g) => !g.selesai));
+  // Tautan yang membuka Google Calendar dengan isian sudah terisi. Tanpa jam berarti acara sehari penuh, dengan jam berarti satu jam.
+  function tautanKalender(g, untuk, zona) {
+    const rapat = (t) => t.replace(/-/g, '');
+    let waktu = rapat(g.tgl) + '/' + rapat(geser(g.tgl, 1));
+    if (g.jam) {
+      const [j, m] = g.jam.split(':').map(Number), dua = (n) => String(n).padStart(2, '0');
+      waktu = rapat(g.tgl) + 'T' + dua(j) + dua(m) + '00/' + rapat(j === 23 ? geser(g.tgl, 1) : g.tgl) + 'T' + dua((j + 1) % 24) + dua(m) + '00';
+    }
+    const p = [['action', 'TEMPLATE'], ['text', g.teks], ['dates', waktu], ['details', 'Untuk: ' + untuk + '. Dicatat dari Satsetku.']];
+    if (zona) p.push(['ctz', zona]);
+    return 'https://calendar.google.com/calendar/render?' + p.map((x) => x[0] + '=' + encodeURIComponent(x[1])).join('&');
+  }
   const labelHari = (h) => (h.every(Boolean) ? 'tiap hari' : HARI.filter((n, i) => h[i]).join(', '));
 
   // Tanggal beres dari satu misi: tiap langkahnya, atau misinya sendiri kalau tidak punya langkah.
@@ -227,7 +239,7 @@
     s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: r.jenis === 'usaha' ? kode(r.tag) : tagPribadi(r.tag), teks: teks(r.teks), waktu: jam(r.waktu),
       hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1], ...(r.jenis !== 'usaha' && tg(r.sekali) ? { sekali: tg(r.sekali) } : {}) }))
       .filter((r) => r.id && r.teks && (r.jenis !== 'usaha' || ada(r.tag)));
-    s.agenda = arr(d.agenda).map((g) => ({ id: kode(g.id), teks: teks(g.teks), tgl: tg(g.tgl), jam: typeof g.jam === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(g.jam) ? g.jam : '', jenis: g.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: g.jenis === 'usaha' ? kode(g.tag) : tagPribadi(g.tag), selesai: tg(g.selesai) }))
+    s.agenda = arr(d.agenda).map((g) => ({ id: kode(g.id), teks: teks(g.teks), tgl: tg(g.tgl), jam: typeof g.jam === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(g.jam) ? g.jam : '', jenis: g.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: g.jenis === 'usaha' ? kode(g.tag) : tagPribadi(g.tag), selesai: tg(g.selesai), ...(g.kalender ? { kalender: 1 } : {}) }))
       .filter((g) => g.id && g.teks && g.tgl && (g.jenis !== 'usaha' || ada(g.tag)));
     if (d.centang && typeof d.centang === 'object') Object.keys(d.centang).forEach((k) => {
       if (!tg(k) || !d.centang[k] || typeof d.centang[k] !== 'object') return;
@@ -239,6 +251,6 @@
   }
 
   const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, kembaliKeIde, ideJadiMisi, hapusUsaha,
-    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, agendaDekat, agendaNanti, labelHari, labelUlang, riwayat, beruntun, misiTarget, gerak, periksa };
+    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, agendaDekat, agendaNanti, tautanKalender, labelHari, labelUlang, riwayat, beruntun, misiTarget, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);
