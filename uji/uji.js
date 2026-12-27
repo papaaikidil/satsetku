@@ -1,0 +1,59 @@
+const t = require('node:test'), a = require('node:assert'), fs = require('fs'), path = require('path');
+const D = require('../data.js');
+const T = '2027-01-04'; // Senin
+function isi() { const s = D.kosong(); s.usaha.push({ id: 'u1', nama: 'A', visi: '', dibuat: '2027-01-01' }, { id: 'u2', nama: 'B', visi: '', dibuat: T }); return s; }
+t('hari berganti jam 3 pagi', () => {
+  a.equal(D.tanggal(new Date(2027, 0, 5, 1, 0)), T); a.equal(D.tanggal(new Date(2027, 0, 5, 3, 0)), '2027-01-05');
+  a.equal(D.hariKe(T), 0); a.equal(D.geser('2026-12-31', 1), '2027-01-01');
+  a.deepEqual([2, 3, 10, 11, 16, 17, 23].map((h) => D.waktuKini(new Date(2027, 0, 4, h))), [2, 0, 0, 1, 1, 2, 2]);
+});
+t('paling banyak 3 misi belum selesai', () => {
+  const s = isi(), m = [1, 2, 3, 4].map((i) => D.tambahMisi(s, 'u1', 'm' + i, T));
+  a.deepEqual(m.map((x) => D.ambil(s, x.id, T)), ['ok', 'ok', 'ok', 'penuh']);
+  a.equal(D.ambil(s, m[0].id, T), 'sudah');
+  D.centangAktif(s, s.aktif[0].id, T); a.equal(D.status(m[0]), 2); a.equal(D.ambil(s, m[3].id, T), 'ok');
+});
+t('langkah: berikutnya, sebagian otomatis, selesai otomatis', () => {
+  const s = isi(), m = D.tambahMisi(s, 'u1', 'besar', T);
+  D.ambil(s, m.id, T); const l1 = D.tambahLangkah(s, m, 'satu'), l2 = D.tambahLangkah(s, m, 'dua');
+  a.equal(s.aktif[0].langkah, l1.id); D.centangAktif(s, s.aktif[0].id, T); a.equal(D.status(m), 1);
+  a.equal(D.ambil(s, m.id, T), 'ok'); a.equal(s.aktif[1].langkah, l2.id);
+  D.centangAktif(s, s.aktif[1].id, T); a.equal(D.status(m), 2);
+  D.centangAktif(s, s.aktif[1].id, T); a.equal(D.status(m), 1);
+  D.hapusLangkah(s, m, l2.id); a.equal(s.aktif.length, 1); a.equal(D.status(m), 2);
+});
+t('ganti hari: selesai hilang, belum selesai tertunda', () => {
+  const s = isi(), x = D.tambahMisi(s, 'u1', 'x', T), y = D.tambahMisi(s, 'u1', 'y', T);
+  D.ambil(s, x.id, T); D.ambil(s, y.id, T); D.centangAktif(s, s.aktif[0].id, T);
+  a.equal(D.gantiHari(s, T), false); a.equal(s.aktif.length, 2);
+  a.equal(D.gantiHari(s, '2027-01-05'), true); a.equal(s.aktif.length, 1); a.equal(s.aktif[0].tunda, 1);
+  a.equal(D.gantiHari(s, '2027-01-05'), false);
+});
+t('misi yang diambil setelah cek malam tidak dihitung tertunda besoknya', () => {
+  const s = isi(), x = D.tambahMisi(s, 'u1', 'x', T); s.tutup = T; D.ambil(s, x.id, T); D.gantiHari(s, '2027-01-05'); a.equal(s.aktif[0].tunda, 0);
+});
+t('rutin sesuai hari dan tidak menumpuk', () => {
+  const s = isi(), r = D.tambahRutin(s, 'usaha', 'u1', 'cek', 1, [1, 0, 0, 1, 0, 0, 0]);
+  a.equal(D.rutinHari(s, 'usaha', 1, T).length, 1); a.equal(D.rutinHari(s, 'usaha', 1, '2027-01-05').length, 0); a.equal(D.labelHari(r.hari), 'Sen, Kam');
+  D.centangRutin(s, r.id, T); a.ok(D.rutinBeres(s, r.id, T)); a.ok(!D.rutinBeres(s, r.id, '2027-01-07'));
+});
+t('gerak usaha', () => {
+  const s = isi(); a.deepEqual(D.gerak(s, 'u1', T), { minggu: 0, diam: 3 });
+  const m = D.tambahMisi(s, 'u1', 'x', T); m.selesai = '2027-01-02'; a.deepEqual(D.gerak(s, 'u1', T), { minggu: 1, diam: 2 });
+});
+t('hapus usaha ikut menghapus misi, Hari Ini dan rutinnya', () => {
+  const s = isi(), m = D.tambahMisi(s, 'u1', 'x', T); D.ambil(s, m.id, T); D.tambahRutin(s, 'usaha', 'u1', 'r', 0); D.tambahRutin(s, 'pribadi', 'Ibadah', 'p', 0);
+  D.hapusUsaha(s, 'u1'); a.deepEqual([s.usaha.length, s.misi.length, s.aktif.length, s.rutin.length], [1, 0, 0, 1]);
+});
+t('salinan data bolak-balik dan menolak file salah', () => {
+  const s = isi(); s.mulai = true; const m = D.tambahMisi(s, 'u1', '<b>x', T); D.ambil(s, m.id, T); D.tambahLangkah(s, m, 'l'); const r = D.tambahRutin(s, 'pribadi', 'Ibadah', 'p', 0); D.centangRutin(s, r.id, T);
+  s.ide.push({ id: 'i', teks: 'ide' }); s.pelajaran.push({ id: 'p', tgl: T, teks: 'p' });
+  a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  [null, 1, {}, { v: 2, usaha: [], misi: [] }, []].forEach((x) => a.equal(D.periksa(x), null));
+  a.equal(D.periksa({ v: 1, usaha: [{ id: '"><img', nama: 'x' }], misi: [] }).usaha.length, 0);
+});
+t('versi sw.js dan app.js sama, semua file simpanan ada', () => {
+  const b = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = (f) => b(f).match(/VERSI = (\d+)/)[1];
+  a.equal(v('sw.js'), v('app.js'));
+  b('sw.js').match(/FILE = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1)).filter((x) => x !== './').forEach((f) => a.ok(fs.existsSync(path.join(__dirname, '..', f)), f));
+});

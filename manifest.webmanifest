@@ -1,0 +1,22 @@
+{
+  "name": "Satsetku",
+  "short_name": "Satsetku",
+  "description": "Visi, misi kecil, dan rutin harian dalam satu layar.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDF1F7",
+  "theme_color": "#EDF1F7",
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-penuh.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Ambil misi", "url": "./#pilih", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Cek malam", "url": "./#malam", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Usaha", "url": "./#usaha", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] }
+  ]
+}
