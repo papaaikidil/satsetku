@@ -18,7 +18,7 @@
   const hariKe = (t) => (keDate(t).getDay() + 6) % 7;
   function waktuKini(now) { const h = now.getHours(); return h >= 3 && h < 11 ? 0 : h >= 11 && h < 15 ? 1 : h >= 15 && h < 18 ? 2 : 3; }
 
-  const kosong = () => ({ v: 3, mulai: false, kategori: KATEGORI(), usaha: [], misi: [], aktif: [], rutin: [], centang: {}, ide: [], pelajaran: [], tutup: '' });
+  const kosong = () => ({ v: 4, mulai: false, kategori: KATEGORI(), usaha: [], misi: [], aktif: [], rutin: [], centang: {}, agenda: [], ide: [], pelajaran: [], tutup: '' });
   const cari = (arr, i) => arr.find((x) => x.id === i);
 
   /* Usaha dan targetnya: satu target aktif, yang tercapai dicatat di daftar capai. */
@@ -69,6 +69,7 @@
   function hapusUsaha(s, uid) {
     s.misi.filter((m) => m.usaha === uid).forEach((m) => hapusMisi(s, m.id));
     s.rutin.filter((r) => r.jenis === 'usaha' && r.tag === uid).forEach((r) => hapusRutin(s, r.id));
+    s.agenda = s.agenda.filter((g) => !(g.jenis === 'usaha' && g.tag === uid));
     s.usaha = s.usaha.filter((u) => u.id !== uid);
   }
 
@@ -122,7 +123,9 @@
     if (sisa.length !== s.rutin.length) { s.rutin = sisa; berubah = true; }
     const batas = geser(tgl, -60);
     Object.keys(s.centang).forEach((k) => { if (k < batas) { delete s.centang[k]; berubah = true; } });
-    return berubah;
+    const n = s.agenda.length;
+    s.agenda = s.agenda.filter((g) => !g.selesai || g.selesai >= batas);
+    return berubah || n !== s.agenda.length;
   }
 
   /* Rutin */
@@ -141,7 +144,7 @@
   function hapusJenis(s, kid) {
     if (s.kategori.length < 2) return false;
     s.kategori = s.kategori.filter((k) => k.id !== kid);
-    s.rutin.forEach((r) => { if (r.jenis === 'pribadi' && r.tag === kid) r.tag = s.kategori[0].id; });
+    s.rutin.concat(s.agenda).forEach((r) => { if (r.jenis === 'pribadi' && r.tag === kid) r.tag = s.kategori[0].id; });
     return true;
   }
   const rutinBeres = (s, rid, tgl) => !!(s.centang[tgl] && s.centang[tgl][rid]);
@@ -150,6 +153,10 @@
     if (c[rid]) delete c[rid]; else c[rid] = 1;
   }
   const rutinHari = (s, jenis, waktu, tgl) => s.rutin.filter((r) => r.jenis === jenis && r.waktu === waktu && (r.sekali ? r.sekali <= tgl : r.hari[hariKe(tgl)]));
+  /* Agenda: kegiatan di tanggal tertentu. Tampil mulai sehari sebelumnya, dan terus ditanyakan sesudahnya sampai dijawab. */
+  const urutAgenda = (d) => d.slice().sort((a, b) => (a.tgl + (a.jam || '99')).localeCompare(b.tgl + (b.jam || '99')));
+  const agendaDekat = (s, tgl) => urutAgenda(s.agenda.filter((g) => (g.selesai ? g.selesai === tgl : selisih(tgl, g.tgl) <= 1)));
+  const agendaNanti = (s) => urutAgenda(s.agenda.filter((g) => !g.selesai));
   const labelHari = (h) => (h.every(Boolean) ? 'tiap hari' : HARI.filter((n, i) => h[i]).join(', '));
 
   // Tanggal beres dari satu misi: tiap langkahnya, atau misinya sendiri kalau tidak punya langkah.
@@ -183,7 +190,7 @@
 
   /* Salinan data: hanya menerima bentuk yang dikenal, supaya file yang salah tidak merusak isi aplikasi. */
   function periksa(d) {
-    if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v) || !Array.isArray(d.usaha) || !Array.isArray(d.misi)) return null;
+    if (!d || typeof d !== 'object' || ![1, 2, 3, 4].includes(d.v) || !Array.isArray(d.usaha) || !Array.isArray(d.misi)) return null;
     const teks = (x, n) => (typeof x === 'string' ? x.slice(0, n || 300) : '');
     const kode = (x) => (typeof x === 'string' && /^[a-z0-9]{1,40}$/i.test(x) ? x : '');
     const tg = (x) => (typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) ? x : '');
@@ -197,9 +204,9 @@
     s.usaha = arr(d.usaha).map((u) => ({ id: kode(u.id), nama: teks(u.nama, 60), visi: teks(u.visi), dibuat: tg(u.dibuat), target: sasaran(u.target),
       capai: arr(u.capai).map((c) => ({ id: kode(c.id), teks: teks(c.teks), angka: bulat(c.angka), satuan: teks(c.satuan, 30), tgl: tg(c.tgl) })).filter((c) => c.id && c.teks && c.tgl) })).filter((u) => u.id && u.nama);
     const jenis = arr(d.kategori).map((k) => ({ id: kode(k.id), nama: teks(k.nama, 24) })).filter((k) => k.id && k.nama);
-    if (d.v === 3 && jenis.length) s.kategori = jenis;
+    if (d.v >= 3 && jenis.length) s.kategori = jenis;
     // Sebelum versi 3, jenis disimpan sebagai namanya.
-    const tagPribadi = (t) => { const k = s.kategori.find((x) => (d.v === 3 ? x.id : x.nama) === t); return (k || s.kategori[0]).id; };
+    const tagPribadi = (t) => { const k = s.kategori.find((x) => (d.v >= 3 ? x.id : x.nama) === t); return (k || s.kategori[0]).id; };
     const ada = (i) => s.usaha.some((u) => u.id === i);
     s.misi = arr(d.misi).map((m) => ({ id: kode(m.id), usaha: kode(m.usaha), teks: teks(m.teks), sebagian: !!m.sebagian, selesai: tg(m.selesai), dibuat: tg(m.dibuat),
       langkah: arr(m.langkah).map((l) => ({ id: kode(l.id), teks: teks(l.teks), selesai: tg(l.selesai) })).filter((l) => l.id && l.teks) })).filter((m) => m.id && m.teks && ada(m.usaha));
@@ -207,6 +214,8 @@
     s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: r.jenis === 'usaha' ? kode(r.tag) : tagPribadi(r.tag), teks: teks(r.teks), waktu: jam(r.waktu),
       hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1], ...(r.jenis !== 'usaha' && tg(r.sekali) ? { sekali: tg(r.sekali) } : {}) }))
       .filter((r) => r.id && r.teks && (r.jenis !== 'usaha' || ada(r.tag)));
+    s.agenda = arr(d.agenda).map((g) => ({ id: kode(g.id), teks: teks(g.teks), tgl: tg(g.tgl), jam: typeof g.jam === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(g.jam) ? g.jam : '', jenis: g.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: g.jenis === 'usaha' ? kode(g.tag) : tagPribadi(g.tag), selesai: tg(g.selesai) }))
+      .filter((g) => g.id && g.teks && g.tgl && (g.jenis !== 'usaha' || ada(g.tag)));
     if (d.centang && typeof d.centang === 'object') Object.keys(d.centang).forEach((k) => {
       if (!tg(k) || !d.centang[k] || typeof d.centang[k] !== 'object') return;
       const c = {}; Object.keys(d.centang[k]).forEach((i) => { if (kode(i)) c[i] = 1; }); s.centang[k] = c;
@@ -217,6 +226,6 @@
   }
 
   const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
-    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, labelUlang, riwayat, beruntun, misiTarget, gerak, periksa };
+    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, agendaDekat, agendaNanti, labelHari, labelUlang, riwayat, beruntun, misiTarget, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);

@@ -46,7 +46,7 @@ t('target: batas waktu, capaian, salinan', () => {
 t('data versi 1 dibawa: sore tetap sore, malam tetap malam, visi tetap ada', () => {
   const r = (id, waktu) => ({ id, jenis: 'pribadi', tag: 'Ibadah', teks: id, waktu, hari: [1, 1, 1, 1, 1, 1, 1] });
   const s = D.periksa({ v: 1, usaha: [{ id: 'u', nama: 'A', visi: 'besar' }], misi: [], rutin: [r('a', 0), r('b', 1), r('c', 2)] });
-  a.equal(s.v, 3); a.equal(s.rutin[0].tag, 'ibadah'); a.deepEqual(s.rutin.map((x) => D.WAKTU[x.waktu]), ['Pagi', 'Sore', 'Malam']); a.equal(s.usaha[0].visi, 'besar'); a.equal(s.usaha[0].target, null);
+  a.equal(s.v, 4); a.equal(s.rutin[0].tag, 'ibadah'); a.deepEqual(s.rutin.map((x) => D.WAKTU[x.waktu]), ['Pagi', 'Sore', 'Malam']); a.equal(s.usaha[0].visi, 'besar'); a.equal(s.usaha[0].target, null);
   a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))).rutin, s.rutin);
 });
 t('jenis kegiatan: tambah, ganti nama, hapus, salinan', () => {
@@ -56,6 +56,15 @@ t('jenis kegiatan: tambah, ganti nama, hapus, salinan', () => {
   a.ok(D.hapusJenis(s, k.id)); a.equal(r.tag, 'ibadah'); a.ok(D.hapusJenis(s, 'ibadah')); a.equal(r.tag, 'sosial'); a.ok(D.hapusJenis(s, 'sosial')); a.ok(!D.hapusJenis(s, 'belajar')); a.equal(r.tag, 'belajar');
   a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
   const lama = D.periksa({ v: 2, usaha: [], misi: [], rutin: [{ id: 'a', jenis: 'pribadi', tag: 'Belajar', teks: 'x', waktu: 3, hari: [1, 0, 0, 0, 0, 0, 0] }] }); a.equal(lama.rutin[0].tag, 'belajar'); a.equal(lama.rutin[0].waktu, 3);
+});
+t('agenda: muncul H-1, ditanya sesudahnya, bersih setelah lama, salinan', () => {
+  const s = isi(); s.mulai = true; const g = { id: 'g', teks: 'x', tgl: '2027-01-08', jam: '09:00', jenis: 'usaha', tag: 'u1', selesai: '' }; s.agenda.push(g);
+  a.deepEqual(['2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-20'].map((t) => D.agendaDekat(s, t).length), [0, 1, 1, 1, 1]);
+  s.agenda.push({ ...g, id: 'h', jam: '' }, { ...g, id: 'i', jam: '08:00' }); a.deepEqual(D.agendaNanti(s).map((x) => x.id), ['i', 'g', 'h']);
+  a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  g.selesai = '2027-01-08'; a.equal(D.agendaDekat(s, '2027-01-09').length, 2); a.equal(D.gantiHari(s, '2027-04-01'), true); a.equal(s.agenda.length, 2);
+  D.hapusUsaha(s, 'u1'); a.equal(s.agenda.length, 0);
+  s.agenda.push({ ...g, jenis: 'pribadi', tag: 'ibadah', jam: '25:99', selesai: '' }); D.hapusJenis(s, 'ibadah'); a.equal(s.agenda[0].tag, 'sosial'); a.equal(D.periksa(JSON.parse(JSON.stringify(s))).agenda[0].jam, '');
 });
 t('gerak usaha', () => {
   const s = isi(); a.deepEqual(D.gerak(s, 'u1', T), { minggu: 0, diam: 3 });
