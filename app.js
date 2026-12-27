@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 10;
+  const VERSI = 11;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -280,7 +280,7 @@
       const q = persen(t.kini, t.angka), sisa = D.selisih(tgl, t.sampai);
       return '<a class="kartu target" href="#usaha/' + u.id + '">' + cincin(q, '<b>' + q + '%</b>') + '<span class="dua"><span class="redup kecil">' + aman(u.nama) + '</span><span class="nama">' + aman(t.teks) + '</span><span class="redup kecil">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '<br>' + (D.tercapai(u) ? 'Tercapai!' : sisa < 0 ? 'Lewat ' + -sisa + ' hari' : sisa ? 'Sisa ' + sisa + ' hari' : 'Terakhir hari ini') + '</span></span></a>';
     };
-    return '<div class="atas kepala">' + MEREK + '<div><h1>Dashboard</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div></div>' + hero + grafik + gerak +
+    return '<div class="atas kepala">' + MEREK + '<h1 class="sembunyi">Dashboard</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div>' + hero + grafik + gerak +
       '<section class="tumpuk"><h2>Target usaha</h2>' + (s.usaha.length ? s.usaha.map(kartu).join('') : '<div class="kosong"><span>Belum ada usaha.</span><a class="tbl" href="#ubah/baru">Tambah usaha</a></div>') + '</section>' +
       (s.usaha.some((u) => u.capai.length) ? '<section class="tumpuk"><h2>Target tercapai</h2><div class="kartu">' + s.usaha.map((u) => u.capai.slice().reverse().map((c) => '<div class="baris"><span class="dua"><span class="nama">' + aman(c.teks) + '</span><span class="redup kecil">' + aman(u.nama) + ', ' + nol(c.angka) + ' ' + aman(c.satuan) + ', ' + tglPendek(c.tgl) + '</span></span><button class="tautan"' + (ui.yakin === 'hapusCapaian' + c.id ? ' style="color:var(--merah)"' : '') + aksi('yakin', 'hapusCapaian', c.id) + '>' + (ui.yakin === 'hapusCapaian' + c.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('')).join('') + '</div></section>' : '') +
       '<section class="tumpuk"><h2>Pelajaran</h2>' + (s.pelajaran.length ? '<div class="kartu">' + s.pelajaran.slice().reverse().slice(0, ui.semua.pj ? 999 : 5).map((p) => '<div class="baris"><span class="dua"><span class="nama">' + aman(p.teks) + '</span><span class="redup kecil">' + tglTeks(p.tgl) + '</span></span><button class="tautan" ' + (ui.yakin === 'hapusPelajaran' + p.id ? 'style="color:var(--merah)"' : '') + aksi('yakin', 'hapusPelajaran', p.id) + '>' + (ui.yakin === 'hapusPelajaran' + p.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('') + '</div>' + (s.pelajaran.length > 5 ? '<button class="tautan"' + aksi('semua', 'pj') + '>' + (ui.semua.pj ? 'Ringkas' : 'Lihat semua') + '</button>' : '') : '<div class="kosong">Pelajaran dari Tutup hari akan terkumpul di sini.</div>') + '</section>' +
@@ -291,7 +291,7 @@
   /* ---------- Gambar layar ---------- */
   const MENU = [['dashboard', 'Dashboard'], ['hari', 'Hari Ini'], ['usaha', 'Usaha'], ['nanti', 'Ide']];
   let terakhir = '', digambar = null;
-  // Logo dan nama aplikasi, tampil di atas keempat menu utama. Di Dashboard sebaris dengan judulnya.
+  // Logo dan nama aplikasi, tampil di atas keempat menu utama. Di Dashboard sebaris dengan tanggal.
   const MEREK = '<div class="merek"><img src="ikon/ikon-192.png" alt="" width="34" height="34"><span>Satsetku</span></div>';
   const rute = () => location.hash.slice(1).split('/');
   function gambar() {
