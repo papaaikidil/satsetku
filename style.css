@@ -130,3 +130,4 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{font-size:15px;font-weig
 /* Kegiatan harian: area sendiri yang memenuhi lebar layar, supaya tidak menyatu dengan agenda dan misi di atasnya. */
 .harian{flex:1;margin:8px -20px calc(-96px - env(safe-area-inset-bottom));padding:20px 20px calc(104px + env(safe-area-inset-bottom));background:#D9E2F1;border-top:2px solid #BECBE0;border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:18px}
 .harian .tautan{background:#fff}.harian .tumpuk{gap:12px}
+.lagi{width:100%;min-height:48px;margin:4px 0 8px;border-radius:13px;background:var(--biru-muda);color:#1B3AB0;font-weight:700;font-size:15px}

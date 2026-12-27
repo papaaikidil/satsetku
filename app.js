@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 18;
+  const VERSI = 19;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -89,9 +89,8 @@
     const buka = ui.semua[jenis], tampil = buka ? urut : urut.slice(0, 3);
     const beres = semua.length - semua.filter((r) => !D.rutinBeres(s, r.id, tgl)).length;
     return '<section><div class="judul"><h2>' + judul + (semua.length ? ' <small>' + beres + '/' + semua.length + '</small>' : '') + '</h2>' +
-      (semua.length > 3 ? '<button class="tautan"' + aksi('semua', jenis) + ' aria-expanded="' + !!buka + '">' + (buka ? 'Ringkas' : 'Semua') + '</button>' : '') +
       '<a class="tautan" href="#atur/' + jenis + '" aria-label="Atur/tambah ' + judul.toLowerCase() + '">Atur/tambah</a></div>' +
-      (semua.length ? '<div class="kartu">' + tampil.map((r) => { const b = D.rutinBeres(s, r.id, tgl); return '<button class="baris' + (b ? ' beres' : '') + '"' + aksi('rutin', r.id) + tekan(b) + '>' + kotak(b ? 2 : 0) + '<span class="nama">' + aman(r.teks) + '</span><span class="redup kecil">' + aman(jenis === 'usaha' ? usaha(r.tag).nama.split(' ')[0] : r.sekali ? (r.sekali < tgl && !b ? 'Tertunda ' + D.selisih(r.sekali, tgl) + ' hari' : 'Sekali saja') : D.cari(s.kategori, r.tag).nama) + '</span></button>'; }).join('') + '</div>'
+      (semua.length ? '<div class="kartu">' + tampil.map((r) => { const b = D.rutinBeres(s, r.id, tgl); return '<button class="baris' + (b ? ' beres' : '') + '"' + aksi('rutin', r.id) + tekan(b) + '>' + kotak(b ? 2 : 0) + '<span class="nama">' + aman(r.teks) + '</span><span class="redup kecil">' + aman(jenis === 'usaha' ? usaha(r.tag).nama.split(' ')[0] : r.sekali ? (r.sekali < tgl && !b ? 'Tertunda ' + D.selisih(r.sekali, tgl) + ' hari' : 'Sekali saja') : D.cari(s.kategori, r.tag).nama) + '</span></button>'; }).join('') + (semua.length > 3 ? '<button class="lagi"' + aksi('semua', jenis) + ' aria-expanded="' + !!buka + '">' + (buka ? 'Tampilkan 3 saja' : 'Lihat ' + (semua.length - 3) + ' lagi') + '</button>' : '') + '</div>'
         : s.rutin.some((r) => r.jenis === jenis) ? '<div class="kosong">Tidak ada untuk ' + D.WAKTU[w].toLowerCase() + ' ini.</div>'
           : '<div class="kosong"><span>' + (jenis === 'usaha' ? 'Belum ada rutin usaha.' : 'Belum ada kegiatan pribadi.') + '</span><a class="tbl garis" href="#atur/' + jenis + '">Tambah kegiatan</a></div>') + '</section>';
   }
