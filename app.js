@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 11;
+  const VERSI = 12;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -124,21 +124,27 @@
 
   const nol = (n) => n.toLocaleString('id-ID');
   const tglPendek = (t) => { const d = D.keDate(t); return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+  const batasTeks = (t) => { if (!t.sampai) return ''; const n = D.selisih(tgl, t.sampai); return n < 0 ? 'Lewat ' + -n + ' hari' : n ? 'Sisa ' + n + ' hari' : 'Terakhir hari ini'; };
+  // Target berangka diukur dari angkanya. Target tanpa angka diukur dari misi yang beres.
   function kartuTarget(u) {
     const t = u.target, visi = u.visi ? '<div class="bawahan">Visi: ' + aman(u.visi) + '</div>' : '';
-    if (!t) return '<div class="visi"><div class="label">Target ' + aman(u.nama) + '</div><div class="teks">' + (u.capai.length ? 'Apa target berikutnya?' : 'Belum ada target') + '</div><div class="bawahan">Pilih satu hasil yang bisa dihitung, dengan batas waktu.</div><a class="tbl kuning" href="#target/' + u.id + '">Buat target</a>' + visi + '</div>';
-    const jadi = D.tercapai(u), sisa = D.selisih(tgl, t.sampai);
-    return '<div class="visi"><div class="atas"><span class="label">Target ' + aman(u.nama) + '</span><a class="tautan" href="#target/' + u.id + '" aria-label="Ubah target">Ubah</a></div><div class="teks">' + aman(t.teks) + '</div><div class="palang"><div style="width:' + Math.min(100, t.kini / t.angka * 100) + '%"></div></div>' +
-      '<div class="atas"><span class="capaian">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '</span>' + (jadi ? '' : t.angka <= 50 ? '<button class="tbl kuning sedang"' + aksi('tambahSatu', u.id) + ' aria-label="Tambah 1 ' + aman(t.satuan) + '">+1</button>' : '<a class="tbl kuning sedang" href="#target/' + u.id + '">Catat</a>') + '</div>' +
-      (jadi ? '<div class="label">Target tercapai!</div><button class="tbl kuning"' + aksi('capai', u.id) + '>Buat target berikutnya</button>' : '<div class="bawahan' + (sisa < 0 ? ' diam' : '') + '">' + (sisa < 0 ? 'Lewat ' + -sisa + ' hari dari ' + tglPendek(t.sampai) + '. Tekan Ubah untuk mengatur lagi.' : 'Sampai ' + tglPendek(t.sampai) + ', ' + (sisa ? 'sisa ' + sisa + ' hari' : 'hari ini')) + '</div>') + visi + '</div>';
+    if (!t) return '<div class="visi"><div class="label">Target ' + aman(u.nama) + '</div><div class="teks">' + (u.capai.length ? 'Apa target berikutnya?' : 'Belum ada target') + '</div><div class="bawahan">Tulis bebas, misalnya "Ekspor tahun ini".</div><a class="tbl kuning" href="#target/' + u.id + '">Buat target</a>' + visi + '</div>';
+    const jadi = D.tercapai(u), lewat = t.sampai && D.selisih(tgl, t.sampai) < 0, h = t.angka ? { beres: t.kini, semua: t.angka } : D.misiTarget(s, u);
+    return '<div class="visi"><div class="atas"><span class="label">Target ' + aman(u.nama) + '</span><a class="tautan" href="#target/' + u.id + '" aria-label="Ubah target">Ubah</a></div><div class="teks">' + aman(t.teks) + '</div>' +
+      (h.semua ? '<div class="palang"><div style="width:' + persen(h.beres, h.semua) + '%"></div></div>' : '') +
+      '<div class="atas"><span class="' + (h.semua ? 'capaian' : 'bawahan') + '">' + (h.semua ? nol(h.beres) + ' dari ' + nol(h.semua) + ' ' + (t.angka ? aman(t.satuan) : 'misi beres') : 'Tulis misi pertamanya di bawah.') + '</span>' + (jadi || !t.angka ? '' : t.angka <= 50 ? '<button class="tbl kuning sedang"' + aksi('tambahSatu', u.id) + ' aria-label="Tambah 1 ' + aman(t.satuan) + '">+1</button>' : '<a class="tbl kuning sedang" href="#target/' + u.id + '">Catat</a>') + '</div>' +
+      (jadi ? '<div class="label">Target tercapai!</div><button class="tbl kuning"' + aksi('capai', u.id) + '>Buat target berikutnya</button>'
+        : (t.sampai ? '<div class="bawahan' + (lewat ? ' diam' : '') + '">' + batasTeks(t) + ', batasnya ' + tglPendek(t.sampai) + '</div>' : '') + (t.angka ? '' : '<button class="tautan"' + aksi('tuntas', u.id) + '>Tandai sudah tercapai</button>')) + visi + '</div>';
   }
+  // Yang wajib hanya kalimat targetnya. Batas waktu dan angka terlipat, dibuka kalau perlu.
   layar.target = (uid) => {
-    const u = usaha(uid), t = u.target, awal = t ? t.sampai : D.tambahBulan(tgl, 3);
-    return '<div class="tumpuk"><div class="atas"><span class="redup">' + aman(u.nama) + '</span>' + kembali('usaha', 'Batal') + '</div><h1>' + (t ? 'Ubah target' : 'Target yang mau dicapai') + '</h1></div>' +
-      '<form data-f="target" data-x="' + uid + '" class="tumpuk" style="gap:18px"><div class="tumpuk"><label for="tt">Hasil apa?</label><textarea id="tt" name="teks" maxlength="200" placeholder="Contoh: Tambah pembeli yang konsisten langganan">' + aman(t ? t.teks : '') + '</textarea></div>' +
-      '<div class="tumpuk"><label for="ta">Berapa?</label><div class="isian"><input type="text" inputmode="numeric" id="ta" name="angka" maxlength="16" autocomplete="off" placeholder="3" style="flex:1" value="' + (t ? nol(t.angka) : '') + '"><input type="text" name="satuan" aria-label="Satuan" maxlength="30" autocomplete="off" placeholder="pembeli" style="flex:2" value="' + aman(t ? t.satuan : '') + '"></div></div>' +
-      (t ? '<div class="tumpuk"><label for="tk">Sudah tercapai berapa?</label><input type="text" inputmode="numeric" id="tk" name="kini" maxlength="16" autocomplete="off" value="' + nol(t.kini) + '"></div>' : '') +
-      '<div class="tumpuk"><label for="ts">Sampai kapan?</label><div class="cips">' + [1, 3, 6].map((n) => '<button class="terang"' + aksi('jangka', n) + tekan(D.tambahBulan(tgl, n) === awal) + '>' + n + ' bulan</button>').join('') + '</div><input type="date" id="ts" name="sampai" min="' + tgl + '" value="' + awal + '"></div>' +
+    const u = usaha(uid), t = u.target, awal = t ? t.sampai : '';
+    const lipat = (buka, judul, ket, dalam) => '<details class="kartu lipat"' + (buka ? ' open' : '') + '><summary><span class="dua"><span class="nama">' + judul + '</span><span class="redup kecil">' + ket + '</span></span></summary><div class="tumpuk dalam">' + dalam + '</div></details>';
+    return '<div class="tumpuk"><div class="atas"><span class="redup">' + aman(u.nama) + '</span>' + kembali('usaha', 'Batal') + '</div><h1>' + (t ? 'Ubah target' : 'Apa targetmu?') + '</h1></div>' +
+      '<form data-f="target" data-x="' + uid + '" class="tumpuk lega" novalidate><div class="tumpuk"><label for="tt">Tulis bebas, pakai bahasamu sendiri</label><textarea id="tt" name="teks" maxlength="200" placeholder="Contoh: Ekspor tahun ini">' + aman(t ? t.teks : '') + '</textarea></div>' +
+      lipat(awal, 'Pakai batas waktu', 'Boleh dikosongkan', '<div class="cips">' + [0, 1, 3, 6, 12].map((n) => '<button' + aksi('jangka', n) + tekan((n ? D.tambahBulan(tgl, n) : '') === awal) + '>' + (n === 12 ? '1 tahun' : n ? n + ' bulan' : 'Tanpa batas') + '</button>').join('') + '</div><label for="ts">Atau pilih tanggal</label><input type="date" id="ts" name="sampai" value="' + awal + '">') +
+      lipat(t && t.angka, 'Pakai hitungan angka', 'Kalau hasilnya bisa dihitung, misalnya 3 pembeli', '<div class="isian"><span class="tumpuk" style="flex:1;min-width:0"><label for="ta">Jumlah</label><input type="text" inputmode="numeric" id="ta" name="angka" maxlength="16" autocomplete="off" value="' + (t && t.angka ? nol(t.angka) : '') + '"></span><span class="tumpuk" style="flex:2;min-width:0"><label for="tu">Apanya?</label><input type="text" id="tu" name="satuan" maxlength="30" autocomplete="off" placeholder="pembeli, kg, rupiah" value="' + aman(t ? t.satuan : '') + '"></span></div>' +
+        (t ? '<label for="tk">Sudah tercapai berapa?</label><input type="text" inputmode="numeric" id="tk" name="kini" maxlength="16" autocomplete="off" value="' + (t.angka ? nol(t.kini) : '') + '">' : '')) +
       '<button class="tbl" type="submit">Simpan target</button></form>' + (t ? tombolHapus('hapusTarget', uid, 'Hapus target ini') : '');
   };
 
@@ -277,12 +283,12 @@
     const kartu = (u) => {
       const t = u.target;
       if (!t) return '<a class="kartu target" href="#target/' + u.id + '">' + cincin(0, '<b>?</b>') + '<span class="dua"><span class="nama">' + aman(u.nama) + '</span><span class="redup kecil">Belum ada target</span></span><span class="tautan">Buat</span></a>';
-      const q = persen(t.kini, t.angka), sisa = D.selisih(tgl, t.sampai);
-      return '<a class="kartu target" href="#usaha/' + u.id + '">' + cincin(q, '<b>' + q + '%</b>') + '<span class="dua"><span class="redup kecil">' + aman(u.nama) + '</span><span class="nama">' + aman(t.teks) + '</span><span class="redup kecil">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '<br>' + (D.tercapai(u) ? 'Tercapai!' : sisa < 0 ? 'Lewat ' + -sisa + ' hari' : sisa ? 'Sisa ' + sisa + ' hari' : 'Terakhir hari ini') + '</span></span></a>';
+      const h = t.angka ? { beres: t.kini, semua: t.angka } : D.misiTarget(s, u), q = persen(h.beres, h.semua), batas = D.tercapai(u) ? 'Tercapai!' : batasTeks(t);
+      return '<a class="kartu target" href="#usaha/' + u.id + '">' + cincin(q, '<b>' + (t.angka ? q + '%' : h.semua ? h.beres + '/' + h.semua : '0') + '</b>') + '<span class="dua"><span class="redup kecil">' + aman(u.nama) + '</span><span class="nama">' + aman(t.teks) + '</span><span class="redup kecil">' + (h.semua ? nol(h.beres) + ' dari ' + nol(h.semua) + ' ' + (t.angka ? aman(t.satuan) : 'misi beres') : 'Belum ada misi') + (batas ? '<br>' + batas : '') + '</span></span></a>';
     };
     return '<div class="atas kepala">' + MEREK + '<h1 class="sembunyi">Dashboard</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div>' + hero + grafik + gerak +
       '<section class="tumpuk"><h2>Target usaha</h2>' + (s.usaha.length ? s.usaha.map(kartu).join('') : '<div class="kosong"><span>Belum ada usaha.</span><a class="tbl" href="#ubah/baru">Tambah usaha</a></div>') + '</section>' +
-      (s.usaha.some((u) => u.capai.length) ? '<section class="tumpuk"><h2>Target tercapai</h2><div class="kartu">' + s.usaha.map((u) => u.capai.slice().reverse().map((c) => '<div class="baris"><span class="dua"><span class="nama">' + aman(c.teks) + '</span><span class="redup kecil">' + aman(u.nama) + ', ' + nol(c.angka) + ' ' + aman(c.satuan) + ', ' + tglPendek(c.tgl) + '</span></span><button class="tautan"' + (ui.yakin === 'hapusCapaian' + c.id ? ' style="color:var(--merah)"' : '') + aksi('yakin', 'hapusCapaian', c.id) + '>' + (ui.yakin === 'hapusCapaian' + c.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('')).join('') + '</div></section>' : '') +
+      (s.usaha.some((u) => u.capai.length) ? '<section class="tumpuk"><h2>Target tercapai</h2><div class="kartu">' + s.usaha.map((u) => u.capai.slice().reverse().map((c) => '<div class="baris"><span class="dua"><span class="nama">' + aman(c.teks) + '</span><span class="redup kecil">' + aman(u.nama) + (c.angka ? ', ' + nol(c.angka) + ' ' + aman(c.satuan) : '') + ', ' + tglPendek(c.tgl) + '</span></span><button class="tautan"' + (ui.yakin === 'hapusCapaian' + c.id ? ' style="color:var(--merah)"' : '') + aksi('yakin', 'hapusCapaian', c.id) + '>' + (ui.yakin === 'hapusCapaian' + c.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('')).join('') + '</div></section>' : '') +
       '<section class="tumpuk"><h2>Pelajaran</h2>' + (s.pelajaran.length ? '<div class="kartu">' + s.pelajaran.slice().reverse().slice(0, ui.semua.pj ? 999 : 5).map((p) => '<div class="baris"><span class="dua"><span class="nama">' + aman(p.teks) + '</span><span class="redup kecil">' + tglTeks(p.tgl) + '</span></span><button class="tautan" ' + (ui.yakin === 'hapusPelajaran' + p.id ? 'style="color:var(--merah)"' : '') + aksi('yakin', 'hapusPelajaran', p.id) + '>' + (ui.yakin === 'hapusPelajaran' + p.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('') + '</div>' + (s.pelajaran.length > 5 ? '<button class="tautan"' + aksi('semua', 'pj') + '>' + (ui.semua.pj ? 'Ringkas' : 'Lihat semua') + '</button>' : '') : '<div class="kosong">Pelajaran dari Tutup hari akan terkumpul di sini.</div>') + '</section>' +
       '<section class="tumpuk"><h2>Salinan data</h2><p class="redup">Data hanya ada di HP ini. Simpan salinannya seminggu sekali supaya tidak hilang kalau HP rusak atau data browser dihapus.</p><button class="tbl"' + aksi('salin') + '>Simpan salinan</button><label class="tbl garis" style="cursor:pointer">Pulihkan dari salinan<input type="file" accept=".json,application/json" data-c="pulih" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label></section>' +
       (pasang ? '<button class="tbl gelap"' + aksi('pasang') + '>Pasang di layar utama</button>' : '') + '<p class="redup kecil">Satsetku versi ' + VERSI + '</p>';
@@ -344,6 +350,10 @@
       kabar('Jadi ' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + t.satuan + '.', 'Batal', () => { const x = usaha(i); if (x && x.target && x.target.kini) x.target.kini -= 1; simpan(); gambar(); });
     },
     capai: (i) => { pesan.innerHTML = ''; D.simpanCapaian(usaha(i), tgl); ke('target/' + i); },
+    tuntas: (i) => {
+      const dulu = JSON.stringify(s); D.simpanCapaian(usaha(i), tgl, true);
+      kabar('Selamat, target tercapai! Tersimpan di Dashboard.', 'Batal', () => { s = JSON.parse(dulu); simpan(); gambar(); });
+    },
     lihatSelesai: () => { ui.selesai = !ui.selesai; },
     setStatus: (i, n) => { const m = D.cari(s.misi, i); m.selesai = +n === 2 ? (m.selesai || tgl) : ''; m.sebagian = +n === 1; },
     langkah: (l, m) => D.centangLangkah(D.cari(s.misi, m), l, tgl),
@@ -390,12 +400,12 @@
     hapusIde: (i) => hapusDenganBatal('Ide dihapus.', () => { s.ide = s.ide.filter((x) => x.id !== i); }),
     hapusPelajaran: (i) => hapusDenganBatal('Pelajaran dihapus.', () => { s.pelajaran = s.pelajaran.filter((x) => x.id !== i); })
   };
-  function tandaiJangka() { const v = isi.querySelector('#ts').value; isi.querySelectorAll('[data-a=jangka]').forEach((c) => c.setAttribute('aria-pressed', String(D.tambahBulan(tgl, +c.dataset.x) === v))); }
+  function tandaiJangka() { const v = isi.querySelector('#ts').value; isi.querySelectorAll('[data-a=jangka]').forEach((c) => c.setAttribute('aria-pressed', String((+c.dataset.x ? D.tambahBulan(tgl, +c.dataset.x) : '') === v))); }
   isi.addEventListener('input', (e) => { if (e.target.id === 'ts') tandaiJangka(); });
   isi.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     // Pilihan jangka waktu hanya mengisi tanggal, supaya ketikan di formulir tidak hilang.
-    if (b.dataset.a === 'jangka') { isi.querySelector('#ts').value = D.tambahBulan(tgl, +b.dataset.x); tandaiJangka(); return; }
+    if (b.dataset.a === 'jangka') { isi.querySelector('#ts').value = +b.dataset.x ? D.tambahBulan(tgl, +b.dataset.x) : ''; tandaiJangka(); return; }
     segarkan();
     if (b.dataset.a !== 'yakin') ui.yakin = '';
     A[b.dataset.a](b.dataset.x, b.dataset.y);
@@ -418,7 +428,7 @@
     ubahUsaha: (t, i, y, f) => { const n = f.nama.value.trim(); if (!n) { kabar('Nama usaha masih kosong.'); return; } if (i === 'baru') { F.usaha(n); i = ui.usaha; } const u = usaha(i); u.nama = n; u.visi = t; ke('usaha/' + i); },
     target: (t, i, y, f) => {
       const u = usaha(i), angka = +f.angka.value.replace(/\D/g, ''), kiniBaru = f.kini ? +f.kini.value.replace(/\D/g, '') : 0;
-      u.target = { teks: t, angka, satuan: f.satuan.value.trim(), kini: kiniBaru, sampai: f.sampai.value };
+      u.target = { teks: t, angka, satuan: angka ? f.satuan.value.trim() : '', kini: angka ? kiniBaru : 0, sampai: f.sampai.value, mulai: u.target ? u.target.mulai : tgl };
       ui.usaha = i; ke('usaha');
     },
     ubahMisi: (t, i) => { D.cari(s.misi, i).teks = t; ui.ubah = ''; },
@@ -432,8 +442,7 @@
     e.preventDefault();
     const f = e.target, n = f.dataset.f, t = f.teks.value.trim();
     if (!t && !BOLEH_KOSONG[n]) { kabar('Isiannya masih kosong.'); f.teks.focus(); return; }
-    if (n === 'target' && !+f.angka.value.replace(/\D/g, '')) { kabar('Isi angkanya dulu, misalnya 3.'); f.angka.focus(); return; }
-    if (n === 'target' && !f.sampai.value) { kabar('Pilih batas waktunya dulu.'); f.sampai.focus(); return; }
+    if (n === 'target' && f.satuan.value.trim() && !+f.angka.value.replace(/\D/g, '')) { kabar('Isi jumlahnya juga, atau kosongkan kolom Apanya.'); f.querySelectorAll('details')[1].open = true; f.angka.focus(); return; }
     segarkan(); ui.yakin = '';
     F[n](t, f.dataset.x, f.dataset.y, f);
     simpan(); gambar();

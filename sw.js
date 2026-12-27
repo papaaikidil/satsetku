@@ -1,5 +1,5 @@
 /* Supaya jalan tanpa internet. Naikkan VERSI di sini dan di app.js setiap ada file yang berubah. */
-const VERSI = 11;
+const VERSI = 12;
 const AWALAN = 'satsetku-v';
 const FILE = ['./', 'index.html', 'style.css', 'data.js', 'app.js', 'manifest.webmanifest', 'font/plus-jakarta-sans.woff2', 'ikon/ikon-192.png', 'ikon/ikon-512.png'];
 self.addEventListener('install', (e) => {

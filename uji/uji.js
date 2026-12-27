@@ -39,7 +39,7 @@ t('rutin sesuai hari dan tidak menumpuk', () => {
 });
 t('target: batas waktu, capaian, salinan', () => {
   a.equal(D.tambahBulan('2027-01-31', 1), '2027-02-28'); a.equal(D.tambahBulan('2026-12-27', 3), '2027-03-27'); a.equal(D.selisih(T, '2027-03-31'), 86);
-  const s = isi(), u = s.usaha[0]; s.mulai = true; u.target = { teks: 'x', angka: 2, satuan: 'pembeli', kini: 1, sampai: '2027-03-31' };
+  const s = isi(), u = s.usaha[0]; s.mulai = true; u.target = { teks: 'x', angka: 2, satuan: 'pembeli', kini: 1, sampai: '2027-03-31', mulai: T };
   D.simpanCapaian(u, T); a.ok(u.target); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
   u.target.kini = 2; a.ok(D.tercapai(u)); D.simpanCapaian(u, T); a.equal(u.target, null); a.equal(u.capai.length, 1); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
 });
@@ -83,4 +83,10 @@ t('riwayat 7 hari dan hari beruntun', () => {
   const h = D.riwayat(s, T, 7);
   a.equal(h.length, 7); a.equal(h[0].tgl, '2026-12-29'); a.deepEqual(h[5], { tgl: '2027-01-03', rutin: 1, misi: 1 }); a.deepEqual(h[6], { tgl: T, rutin: 0, misi: 0 });
   a.equal(D.beruntun(s, T), 2); D.centangRutin(s, r.id, T); a.equal(D.beruntun(s, T), 3); a.equal(D.beruntun(D.kosong(), T), 0);
+});
+t('target tanpa angka dan tanpa batas waktu', () => {
+  const s = isi(), u = s.usaha[0], lama = D.tambahMisi(s, 'u1', 'lama', T), m = D.tambahMisi(s, 'u1', 'm', T); D.tambahMisi(s, 'u1', 'n', T); s.mulai = true;
+  lama.selesai = '2027-01-02'; m.selesai = T; u.target = { teks: 'Ekspor tahun ini', angka: 0, satuan: '', kini: 0, sampai: '', mulai: T };
+  a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s); a.equal(D.tercapai(u), false); a.deepEqual(D.misiTarget(s, u), { beres: 1, semua: 2 });
+  D.simpanCapaian(u, T); a.ok(u.target); D.simpanCapaian(u, T, true); a.equal(u.target, null); a.equal(u.capai[0].teks, 'Ekspor tahun ini'); a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
 });

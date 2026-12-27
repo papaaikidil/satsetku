@@ -29,9 +29,10 @@
     d.setDate(Math.min(h, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
     return tulis(d);
   }
-  const tercapai = (u) => !!u.target && u.target.kini >= u.target.angka;
-  function simpanCapaian(u, tgl) {
-    if (!tercapai(u)) return;
+  // angka 0 berarti target tanpa hitungan. Pemakai sendiri yang menandai tercapai (paksa).
+  const tercapai = (u) => !!u.target && u.target.angka > 0 && u.target.kini >= u.target.angka;
+  function simpanCapaian(u, tgl, paksa) {
+    if (!u.target || !(paksa || tercapai(u))) return;
     u.capai.push({ id: id(), teks: u.target.teks, angka: u.target.angka, satuan: u.target.satuan, tgl });
     u.target = null;
   }
@@ -150,6 +151,11 @@
 
   // Tanggal beres dari satu misi: tiap langkahnya, atau misinya sendiri kalau tidak punya langkah.
   const tglBeres = (m) => (m.langkah.length ? m.langkah.map((l) => l.selesai) : [m.selesai]).filter(Boolean);
+  // Misi yang dihitung untuk target tanpa angka: yang belum selesai, dan yang selesai sejak target dibuat.
+  function misiTarget(s, u) {
+    const m = s.misi.filter((x) => x.usaha === u.id && (status(x) !== 2 || tglBeres(x).sort().pop() >= u.target.mulai));
+    return { beres: m.filter((x) => status(x) === 2).length, semua: m.length };
+  }
   const beresPada = (s, t) => ({ tgl: t, rutin: Object.keys(s.centang[t] || {}).length, misi: s.misi.reduce((n, m) => n + tglBeres(m).filter((x) => x === t).length, 0) });
   // n hari terakhir, dari yang paling lama sampai hari ini.
   const riwayat = (s, tgl, n) => Array.from({ length: n }, (_, i) => beresPada(s, geser(tgl, i - n + 1)));
@@ -180,7 +186,7 @@
     const bulat = (x) => (Number.isFinite(x) && x >= 0 ? Math.min(Math.floor(x), 1e12) : 0);
     // Versi 1 hanya punya Pagi, Sore, Malam. Kegiatan sore tetap di sore.
     const jam = (w) => { const x = d.v === 1 ? [0, 2, 3][w] : w; return [0, 1, 2, 3].includes(x) ? x : 0; };
-    const sasaran = (x) => (x && typeof x === 'object' && teks(x.teks) && bulat(x.angka) && tg(x.sampai) ? { teks: teks(x.teks), angka: bulat(x.angka), satuan: teks(x.satuan, 30), kini: bulat(x.kini), sampai: tg(x.sampai) } : null);
+    const sasaran = (x) => (x && typeof x === 'object' && teks(x.teks) ? { teks: teks(x.teks), angka: bulat(x.angka), satuan: teks(x.satuan, 30), kini: bulat(x.kini), sampai: tg(x.sampai), mulai: tg(x.mulai) } : null);
     const s = kosong();
     s.mulai = true; s.tutup = tg(d.tutup);
     s.usaha = arr(d.usaha).map((u) => ({ id: kode(u.id), nama: teks(u.nama, 60), visi: teks(u.visi), dibuat: tg(u.dibuat), target: sasaran(u.target),
@@ -206,6 +212,6 @@
   }
 
   const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
-    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, riwayat, beruntun, gerak, periksa };
+    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, riwayat, beruntun, misiTarget, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);
