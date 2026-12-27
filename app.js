@@ -1,19 +1,13 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 1;
+  const VERSI = 2;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
   const aman = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NAMA_HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const CONTOH = [
-    ['Sholat 5 waktu', 'Ibadah', [['Sholat Subuh', 0], ['Sholat Dzuhur', 1], ['Sholat Ashar', 1], ['Sholat Maghrib', 2], ['Sholat Isya', 2]]],
-    ['Baca Quran 1 halaman', 'Ibadah', [['Baca Quran 1 halaman', 2]]],
-    ['Baca buku 5 halaman', 'Belajar', [['Baca buku 5 halaman', 2]]],
-    ['Hubungi keluarga atau teman', 'Sosial', [['Hubungi keluarga atau teman', 1]]]
-  ];
 
   /* ---------- Simpanan ---------- */
   let s, rusak = false;
@@ -40,7 +34,7 @@
   if (D.gantiHari(s, tgl)) simpan();
 
   /* ---------- Keadaan layar, tidak disimpan ---------- */
-  const ui = { waktu: null, semua: {}, usaha: '', selesai: false, jenis: 'pribadi', aturWaktu: null, buka: '', yakin: '', awal: 0, awalUsaha: 0, contoh: { 0: 1 }, malam: null, ubah: '' };
+  const ui = { waktu: null, semua: {}, usaha: '', selesai: false, jenis: 'pribadi', aturWaktu: null, buka: '', yakin: '', awal: 0, awalUsaha: 0, malam: null, ubah: '' };
   const waktu = () => (ui.waktu == null ? D.waktuKini(new Date()) : ui.waktu);
   const usaha = (i) => D.cari(s.usaha, i);
   const tglTeks = (t) => { const d = D.keDate(t); return NAMA_HARI[D.hariKe(t)] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()]; };
@@ -77,12 +71,12 @@
     if (ui.awal === 0) return '<div class="bawah" style="margin:auto 0;padding:0;gap:18px"><img src="ikon/ikon-192.png" alt="" width="84" height="84"><h1 style="font-size:34px">Satsetku</h1><p style="font-size:18px">Tulis visi usahamu, pecah jadi misi kecil, lalu kerjakan sedikit tiap hari. Rutin usaha dan pribadi juga ada di sini.</p></div><div class="bawah" style="margin:0"><button class="tbl"' + aksi('awal', 1) + '>Mulai</button><label class="tbl garis" style="cursor:pointer">Pakai salinan data<input type="file" accept=".json,application/json" data-c="pulih" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label></div>';
     if (ui.awal === 1) return '<h1>Usahamu apa saja?</h1><p class="redup">Tulis satu per satu. Nanti bisa ditambah atau diubah.</p>' + isian('usaha', 'Nama usaha', 'Tambah') +
       '<div class="tumpuk">' + s.usaha.map((u) => '<div class="pilihan"><span class="nama">' + aman(u.nama) + '</span><button class="cip"' + aksi('hapusUsahaAwal', u.id) + '>Hapus</button></div>').join('') + '</div>' +
-      '<div class="bawah"><button class="tbl"' + aksi('awal', s.usaha.length ? 2 : 3) + '>' + (s.usaha.length ? 'Lanjut' : 'Lewati, pribadi saja') + '</button></div>';
-    if (ui.awal === 2) {
+      '<div class="bawah"><button class="tbl"' + (s.usaha.length ? aksi('awal', 2) : aksi('awalBeres')) + '>' + (s.usaha.length ? 'Lanjut' : 'Lewati, pribadi saja') + '</button></div>';
+    if (ui.awal === 2 && s.usaha[ui.awalUsaha]) {
       const u = s.usaha[ui.awalUsaha];
       return '<p class="redup">Usaha ' + (ui.awalUsaha + 1) + ' dari ' + s.usaha.length + '</p><h1>Apa visi ' + aman(u.nama) + '?</h1><p class="redup">Mau jadi seperti apa usaha ini nanti? Satu kalimat saja.</p><form data-f="visiAwal" class="tumpuk" style="flex:1"><label for="visi">Visi</label><textarea id="visi" name="teks" maxlength="200">' + aman(u.visi) + '</textarea><div class="bawah"><button class="tbl" type="submit">Lanjut</button><button class="tautan" style="justify-content:center"' + aksi('lewatiVisi') + '>Isi nanti saja</button></div></form>';
     }
-    return '<h1>Kegiatan pribadi tiap hari?</h1><p class="redup">Pilih yang cocok. Bisa ditambah dan diatur lagi nanti.</p><div class="tumpuk">' + CONTOH.map((c, i) => '<button class="pilihan"' + aksi('contoh', i) + tekan(ui.contoh[i]) + '><span class="nama">' + c[0] + '</span><span class="redup">' + c[1] + '</span></button>').join('') + '</div><div class="bawah"><button class="tbl"' + aksi('awalBeres') + '>Selesai</button></div>';
+    return layar.hari();
   };
 
   function barisMisi(x) {
@@ -102,7 +96,8 @@
       (semua.length > 3 ? '<button class="tautan"' + aksi('semua', jenis) + ' aria-expanded="' + !!buka + '">' + (buka ? 'Ringkas' : 'Lihat semua') + '</button>' : '') +
       '<a class="tautan" href="#atur/' + jenis + '" aria-label="Atur ' + judul.toLowerCase() + '">Atur</a></div>' +
       (semua.length ? '<div class="kartu">' + tampil.map((r) => { const b = D.rutinBeres(s, r.id, tgl); return '<button class="baris' + (b ? ' beres' : '') + '"' + aksi('rutin', r.id) + tekan(b) + '>' + kotak(b ? 2 : 0) + '<span class="nama">' + aman(r.teks) + '</span><span class="redup kecil">' + aman(jenis === 'usaha' ? usaha(r.tag).nama.split(' ')[0] : r.tag) + '</span></button>'; }).join('') + '</div>'
-        : '<div class="kosong">Tidak ada untuk ' + D.WAKTU[w].toLowerCase() + ' ini.</div>') + '</section>';
+        : s.rutin.some((r) => r.jenis === jenis) ? '<div class="kosong">Tidak ada untuk ' + D.WAKTU[w].toLowerCase() + ' ini.</div>'
+          : '<div class="kosong"><span>' + (jenis === 'usaha' ? 'Belum ada rutin usaha.' : 'Belum ada kegiatan pribadi.') + '</span><a class="tbl garis" href="#atur/' + jenis + '">Tambah kegiatan</a></div>') + '</section>';
   }
   layar.hari = () => {
     const d = D.daftarAktif(s), urut = d.filter((x) => !x.selesai).concat(d.filter((x) => x.selesai));
@@ -265,10 +260,8 @@
   const A = {
     awal: (n) => { ui.awal = +n; ui.awalUsaha = 0; },
     hapusUsahaAwal: (i) => D.hapusUsaha(s, i),
-    lewatiVisi: () => { if (++ui.awalUsaha >= s.usaha.length) ui.awal = 3; },
-    contoh: (i) => { ui.contoh[i] = !ui.contoh[i]; },
+    lewatiVisi: () => { if (++ui.awalUsaha >= s.usaha.length) A.awalBeres(); },
     awalBeres: () => {
-      CONTOH.forEach((c, i) => { if (ui.contoh[i]) c[2].forEach((r) => D.tambahRutin(s, 'pribadi', c[1], r[0], r[1])); });
       s.mulai = true; ui.usaha = '';
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       history.replaceState(null, '', '#hari');
