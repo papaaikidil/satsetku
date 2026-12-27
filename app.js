@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 8;
+  const VERSI = 9;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -291,6 +291,8 @@
   /* ---------- Gambar layar ---------- */
   const MENU = [['dashboard', 'Dashboard'], ['hari', 'Hari Ini'], ['usaha', 'Usaha'], ['nanti', 'Ide']];
   let terakhir = '', digambar = null;
+  // Logo dan nama aplikasi, tampil di atas keempat menu utama.
+  const MEREK = '<div class="merek"><img src="ikon/ikon-192.png" alt="" width="34" height="34"><span>Satsetku</span></div>';
   const rute = () => location.hash.slice(1).split('/');
   function gambar() {
     let [n, x] = rute();
@@ -303,7 +305,7 @@
     const h = layar[n](x), f = document.activeElement;
     const ingat = !pindah && f && f.dataset && f.dataset.a ? [f.dataset.a, f.dataset.x, f.dataset.y] : null;
     const geser = isi.querySelector('.geser'), kiri = geser ? geser.scrollLeft : 0;
-    isi.innerHTML = h; isi.className = pindah ? 'masuk' : '';
+    isi.innerHTML = (MENU.some((m) => m[0] === n) ? MEREK : '') + h; isi.className = pindah ? 'masuk' : '';
     document.documentElement.className = (n === 'malam' ? 'malam ' : '') + (MENU.some((m) => m[0] === n) ? '' : 'tanpa-menu');
     document.querySelector('meta[name=theme-color]').content = n === 'malam' ? '#14213D' : '#EDF1F7';
     menu.hidden = !MENU.some((m) => m[0] === n);

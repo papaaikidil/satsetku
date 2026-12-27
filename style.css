@@ -116,3 +116,4 @@ textarea{resize:vertical;min-height:84px;display:block}
 .ket{margin-top:12px;font-size:15px}.ket b{font-weight:800}
 @media (prefers-reduced-motion:no-preference){.masuk .kolom span{animation:naik .5s ease-out;transform-origin:bottom}.masuk .jalur span{animation:lebar .5s ease-out;transform-origin:left}.masuk .cincin .isi{animation:putar .7s ease-out}}
 @keyframes naik{from{transform:scaleY(0)}}@keyframes lebar{from{transform:scaleX(0)}}@keyframes putar{from{stroke-dasharray:0 100}}
+.merek{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.02em;color:var(--biru)}.merek img{border-radius:10px;display:block}
