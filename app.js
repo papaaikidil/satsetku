@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 13;
+  const VERSI = 14;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -79,9 +79,9 @@
     const st = x.selesai ? 2 : x.sebagian ? 1 : 0, u = usaha(x.misi.usaha);
     const bawah = x.langkah ? aman(x.misi.teks) + ', ' + angka(x.misi) : aman(u.nama);
     let kanan = '';
-    if (!x.selesai) kanan = '<div class="kaki">' + (x.langkah ? '' : '<button class="cip' + (st === 1 ? ' on' : '') + '"' + aksi('sebagian', x.misi.id) + tekan(st === 1) + '>Baru sebagian</button>') + '<button class="cip"' + aksi('kembalikan', x.misi.id) + ' aria-label="Kembalikan ' + aman(x.teks) + ' ke daftar misi">Kembalikan</button></div>';
+    if (!x.selesai) kanan = '<button class="titik"' + aksi('kaki', x.misi.id) + ' aria-expanded="' + (ui.kaki === x.misi.id) + '" aria-label="Pilihan untuk ' + aman(x.teks) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>' + (ui.kaki !== x.misi.id ? '' : '<div class="kaki">' + (x.langkah ? '' : '<button class="cip' + (st === 1 ? ' on' : '') + '"' + aksi('sebagian', x.misi.id) + tekan(st === 1) + '>Baru sebagian</button>') + '<button class="cip"' + aksi('kembalikan', x.misi.id) + ' aria-label="Kembalikan ' + aman(x.teks) + ' ke daftar misi">Kembalikan</button></div>');
     else if (x.selesai && x.langkah && D.status(x.misi) !== 2 && !D.diHariIni(s, x.misi.id)) kanan = '<button class="cip biru"' + aksi('ambil', x.misi.id) + '>Lanjut</button>';
-    return '<div class="misi ' + ['', 'separuh', 'beres'][st] + '"><button class="pilih"' + aksi('centang', x.a.id) + tekan(st === 2) + '>' + kotak(st) + '<span class="dua"><span class="nama">' + aman(x.teks) + '</span><span class="redup kecil">' + bawah + (x.a.tgl > tgl && !x.selesai ? ', untuk besok' : '') + (x.a.tunda && !x.selesai ? ', tertunda ' + x.a.tunda + ' hari' : '') + '</span></span></button>' + kanan + '</div>';
+    return '<div class="misi ' + ['', 'separuh', 'beres'][st] + '"><button class="pilih"' + aksi('centang', x.a.id) + tekan(st === 2) + '>' + kotak(st) + '<span class="dua"><span class="nama">' + aman(x.teks) + '</span><span class="redup kecil">' + bawah + (st === 1 ? ', baru sebagian' : '') + (x.a.tgl > tgl && !x.selesai ? ', untuk besok' : '') + (x.a.tunda && !x.selesai ? ', tertunda ' + x.a.tunda + ' hari' : '') + '</span></span></button>' + kanan + '</div>';
   }
   function daftarRutin(jenis, judul) {
     const w = waktu(), semua = D.rutinHari(s, jenis, w, tgl);
@@ -308,7 +308,7 @@
     if ((n === 'misi' && !D.cari(s.misi, x)) || (n === 'ubah' && x !== 'baru' && !usaha(x)) || (n === 'target' && !usaha(x))) n = 'hari';
     const halaman = n + '/' + (n === 'usaha' ? '' : x || '') + (n === 'awal' ? ui.awal : '');
     const pindah = halaman !== terakhir;
-    if (pindah) { ui.yakin = ''; ui.ubah = ''; ui.grafik = null; ui.buka = n === 'atur' ? ui.balik : ''; if (ui.buka) ui.ubah = 'tag'; if (n !== 'jenis') ui.balik = ''; if (!pesan.querySelector('button')) pesan.innerHTML = ''; }
+    if (pindah) { ui.yakin = ''; ui.ubah = ''; ui.kaki = ''; ui.grafik = null; ui.buka = n === 'atur' ? ui.balik : ''; if (ui.buka) ui.ubah = 'tag'; if (n !== 'jenis') ui.balik = ''; if (!pesan.querySelector('button')) pesan.innerHTML = ''; }
     const h = layar[n](x), f = document.activeElement;
     const ingat = !pindah && f && f.dataset && f.dataset.a ? [f.dataset.a, f.dataset.x, f.dataset.y] : null;
     const geser = isi.querySelector('.geser'), kiri = geser ? geser.scrollLeft : 0;
@@ -340,9 +340,12 @@
     waktu: (i) => { ui.waktu = +i === D.waktuKini(new Date()) ? null : +i; },
     semua: (k) => { ui.semua[k] = !ui.semua[k]; },
     centang: (i) => D.centangAktif(s, i, tgl),
-    sebagian: (i) => { const m = D.cari(s.misi, i); m.sebagian = !m.sebagian; },
+    // Tombol tambahan di kartu misi tersembunyi sampai titik tiga disentuh.
+    kaki: (i) => { ui.kaki = ui.kaki === i ? '' : i; },
+    sebagian: (i) => { ui.kaki = ''; const m = D.cari(s.misi, i); m.sebagian = !m.sebagian; },
     ambil: (i) => { if (D.ambil(s, i, tgl) === 'penuh' && rute()[0] !== 'pilih') kabar('Sudah 3 misi. Selesaikan satu dulu.'); },
     kembalikan: (i) => {
+      ui.kaki = '';
       const dulu = JSON.stringify(s); D.kembalikan(s, i);
       kabar('Dikembalikan ke daftar misi.', 'Batal', () => { s = JSON.parse(dulu); simpan(); gambar(); });
     },
