@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 6;
+  const VERSI = 7;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');

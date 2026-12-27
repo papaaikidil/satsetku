@@ -95,3 +95,7 @@ textarea{resize:vertical;min-height:84px;display:block}
 .bagian .baris{min-height:52px;gap:10px}.bagian .baris .redup{flex:none;width:58px;font-size:15px}.bagian .nilai{flex:1;min-width:0;font-weight:700}
 .ganti{flex:none;color:#1B3AB0;font-weight:700;font-size:15px}.dalam{padding:2px 0 14px}
 .hapus.tipis{background:none}.hapus.batal{color:var(--redup)}
+/* Yang sudah dicentang: seluruh barnya hijau */
+.misi.beres{background:#1B8743;color:#fff}.misi.beres .redup{color:#fff}
+.misi.beres .kotak,.baris.beres .kotak{background:#fff;border-color:#fff;color:#1B8743}
+.baris.beres{background:#1B8743;color:#fff;border-radius:13px;width:calc(100% + 16px);margin:4px -8px;padding:6px 8px}.baris.beres .redup{color:#fff}
