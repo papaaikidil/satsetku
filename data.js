@@ -4,7 +4,8 @@
   const MAKS_MISI = 3;
   const WAKTU = ['Pagi', 'Siang', 'Sore', 'Malam'];
   const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-  const KATEGORI = ['Ibadah', 'Sosial', 'Belajar'];
+  // Jenis kegiatan pribadi di awal. Pemakai bebas menambah, mengganti nama, dan menghapus.
+  const KATEGORI = () => [{ id: 'ibadah', nama: 'Ibadah' }, { id: 'sosial', nama: 'Sosial' }, { id: 'belajar', nama: 'Belajar' }];
   let urut = 0;
   const id = () => Date.now().toString(36) + (urut++).toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -17,7 +18,7 @@
   const hariKe = (t) => (keDate(t).getDay() + 6) % 7;
   function waktuKini(now) { const h = now.getHours(); return h >= 3 && h < 11 ? 0 : h >= 11 && h < 15 ? 1 : h >= 15 && h < 18 ? 2 : 3; }
 
-  const kosong = () => ({ v: 2, mulai: false, usaha: [], misi: [], aktif: [], rutin: [], centang: {}, ide: [], pelajaran: [], tutup: '' });
+  const kosong = () => ({ v: 3, mulai: false, kategori: KATEGORI(), usaha: [], misi: [], aktif: [], rutin: [], centang: {}, ide: [], pelajaran: [], tutup: '' });
   const cari = (arr, i) => arr.find((x) => x.id === i);
 
   /* Usaha dan targetnya: satu target aktif, yang tercapai dicatat di daftar capai. */
@@ -129,6 +130,16 @@
     s.rutin = s.rutin.filter((r) => r.id !== rid);
     Object.values(s.centang).forEach((c) => { delete c[rid]; });
   }
+  /* Jenis kegiatan pribadi */
+  const samaNama = (s, nama, kecuali) => s.kategori.some((k) => k.id !== kecuali && k.nama.toLowerCase() === nama.toLowerCase());
+  function tambahJenis(s, nama) { const k = { id: id(), nama }; s.kategori.push(k); return k; }
+  // Kegiatan dari jenis yang dihapus pindah ke jenis pertama yang tersisa. Paling sedikit satu jenis tetap ada.
+  function hapusJenis(s, kid) {
+    if (s.kategori.length < 2) return false;
+    s.kategori = s.kategori.filter((k) => k.id !== kid);
+    s.rutin.forEach((r) => { if (r.jenis === 'pribadi' && r.tag === kid) r.tag = s.kategori[0].id; });
+    return true;
+  }
   const rutinBeres = (s, rid, tgl) => !!(s.centang[tgl] && s.centang[tgl][rid]);
   function centangRutin(s, rid, tgl) {
     const c = s.centang[tgl] || (s.centang[tgl] = {});
@@ -153,7 +164,7 @@
 
   /* Salinan data: hanya menerima bentuk yang dikenal, supaya file yang salah tidak merusak isi aplikasi. */
   function periksa(d) {
-    if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2) || !Array.isArray(d.usaha) || !Array.isArray(d.misi)) return null;
+    if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v) || !Array.isArray(d.usaha) || !Array.isArray(d.misi)) return null;
     const teks = (x, n) => (typeof x === 'string' ? x.slice(0, n || 300) : '');
     const kode = (x) => (typeof x === 'string' && /^[a-z0-9]{1,40}$/i.test(x) ? x : '');
     const tg = (x) => (typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) ? x : '');
@@ -166,13 +177,17 @@
     s.mulai = true; s.tutup = tg(d.tutup);
     s.usaha = arr(d.usaha).map((u) => ({ id: kode(u.id), nama: teks(u.nama, 60), visi: teks(u.visi), dibuat: tg(u.dibuat), target: sasaran(u.target),
       capai: arr(u.capai).map((c) => ({ id: kode(c.id), teks: teks(c.teks), angka: bulat(c.angka), satuan: teks(c.satuan, 30), tgl: tg(c.tgl) })).filter((c) => c.id && c.teks && c.tgl) })).filter((u) => u.id && u.nama);
+    const jenis = arr(d.kategori).map((k) => ({ id: kode(k.id), nama: teks(k.nama, 24) })).filter((k) => k.id && k.nama);
+    if (d.v === 3 && jenis.length) s.kategori = jenis;
+    // Sebelum versi 3, jenis disimpan sebagai namanya.
+    const tagPribadi = (t) => { const k = s.kategori.find((x) => (d.v === 3 ? x.id : x.nama) === t); return (k || s.kategori[0]).id; };
     const ada = (i) => s.usaha.some((u) => u.id === i);
     s.misi = arr(d.misi).map((m) => ({ id: kode(m.id), usaha: kode(m.usaha), teks: teks(m.teks), sebagian: !!m.sebagian, selesai: tg(m.selesai), dibuat: tg(m.dibuat),
       langkah: arr(m.langkah).map((l) => ({ id: kode(l.id), teks: teks(l.teks), selesai: tg(l.selesai) })).filter((l) => l.id && l.teks) })).filter((m) => m.id && m.teks && ada(m.usaha));
     s.aktif = arr(d.aktif).map((a) => ({ id: kode(a.id), misi: kode(a.misi), langkah: kode(a.langkah), tgl: tg(a.tgl), tunda: Math.max(0, Math.floor(Number(a.tunda)) || 0) })).filter((a) => a.id && a.tgl && lihatAktif(s, a));
-    s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: teks(r.tag, 40), teks: teks(r.teks), waktu: jam(r.waktu),
+    s.rutin = arr(d.rutin).map((r) => ({ id: kode(r.id), jenis: r.jenis === 'usaha' ? 'usaha' : 'pribadi', tag: r.jenis === 'usaha' ? kode(r.tag) : tagPribadi(r.tag), teks: teks(r.teks), waktu: jam(r.waktu),
       hari: Array.isArray(r.hari) && r.hari.length === 7 && r.hari.some(Boolean) ? r.hari.map((x) => (x ? 1 : 0)) : [1, 1, 1, 1, 1, 1, 1] }))
-      .filter((r) => r.id && r.teks && (r.jenis === 'usaha' ? ada(r.tag) : KATEGORI.includes(r.tag)));
+      .filter((r) => r.id && r.teks && (r.jenis !== 'usaha' || ada(r.tag)));
     if (d.centang && typeof d.centang === 'object') Object.keys(d.centang).forEach((k) => {
       if (!tg(k) || !d.centang[k] || typeof d.centang[k] !== 'object') return;
       const c = {}; Object.keys(d.centang[k]).forEach((i) => { if (s.rutin.some((r) => r.id === i)) c[i] = 1; }); s.centang[k] = c;
@@ -182,7 +197,7 @@
     return s;
   }
 
-  const D = { MAKS_MISI, WAKTU, HARI, KATEGORI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
-    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, rutinBeres, centangRutin, rutinHari, labelHari, gerak, periksa };
+  const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
+    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);

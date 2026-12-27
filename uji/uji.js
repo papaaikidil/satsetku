@@ -46,19 +46,27 @@ t('target: batas waktu, capaian, salinan', () => {
 t('data versi 1 dibawa: sore tetap sore, malam tetap malam, visi tetap ada', () => {
   const r = (id, waktu) => ({ id, jenis: 'pribadi', tag: 'Ibadah', teks: id, waktu, hari: [1, 1, 1, 1, 1, 1, 1] });
   const s = D.periksa({ v: 1, usaha: [{ id: 'u', nama: 'A', visi: 'besar' }], misi: [], rutin: [r('a', 0), r('b', 1), r('c', 2)] });
-  a.equal(s.v, 2); a.deepEqual(s.rutin.map((x) => D.WAKTU[x.waktu]), ['Pagi', 'Sore', 'Malam']); a.equal(s.usaha[0].visi, 'besar'); a.equal(s.usaha[0].target, null);
+  a.equal(s.v, 3); a.equal(s.rutin[0].tag, 'ibadah'); a.deepEqual(s.rutin.map((x) => D.WAKTU[x.waktu]), ['Pagi', 'Sore', 'Malam']); a.equal(s.usaha[0].visi, 'besar'); a.equal(s.usaha[0].target, null);
   a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))).rutin, s.rutin);
+});
+t('jenis kegiatan: tambah, ganti nama, hapus, salinan', () => {
+  const s = isi(); s.mulai = true; const k = D.tambahJenis(s, 'Olahraga'), r = D.tambahRutin(s, 'pribadi', k.id, 'lari', 0);
+  a.ok(D.samaNama(s, 'olahraga')); a.ok(!D.samaNama(s, 'olahraga', k.id)); k.nama = 'Sehat';
+  a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  a.ok(D.hapusJenis(s, k.id)); a.equal(r.tag, 'ibadah'); a.ok(D.hapusJenis(s, 'ibadah')); a.equal(r.tag, 'sosial'); a.ok(D.hapusJenis(s, 'sosial')); a.ok(!D.hapusJenis(s, 'belajar')); a.equal(r.tag, 'belajar');
+  a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
+  const lama = D.periksa({ v: 2, usaha: [], misi: [], rutin: [{ id: 'a', jenis: 'pribadi', tag: 'Belajar', teks: 'x', waktu: 3, hari: [1, 0, 0, 0, 0, 0, 0] }] }); a.equal(lama.rutin[0].tag, 'belajar'); a.equal(lama.rutin[0].waktu, 3);
 });
 t('gerak usaha', () => {
   const s = isi(); a.deepEqual(D.gerak(s, 'u1', T), { minggu: 0, diam: 3 });
   const m = D.tambahMisi(s, 'u1', 'x', T); m.selesai = '2027-01-02'; a.deepEqual(D.gerak(s, 'u1', T), { minggu: 1, diam: 2 });
 });
 t('hapus usaha ikut menghapus misi, Hari Ini dan rutinnya', () => {
-  const s = isi(), m = D.tambahMisi(s, 'u1', 'x', T); D.ambil(s, m.id, T); D.tambahRutin(s, 'usaha', 'u1', 'r', 0); D.tambahRutin(s, 'pribadi', 'Ibadah', 'p', 0);
+  const s = isi(), m = D.tambahMisi(s, 'u1', 'x', T); D.ambil(s, m.id, T); D.tambahRutin(s, 'usaha', 'u1', 'r', 0); D.tambahRutin(s, 'pribadi', 'ibadah', 'p', 0);
   D.hapusUsaha(s, 'u1'); a.deepEqual([s.usaha.length, s.misi.length, s.aktif.length, s.rutin.length], [1, 0, 0, 1]);
 });
 t('salinan data bolak-balik dan menolak file salah', () => {
-  const s = isi(); s.mulai = true; const m = D.tambahMisi(s, 'u1', '<b>x', T); D.ambil(s, m.id, T); D.tambahLangkah(s, m, 'l'); const r = D.tambahRutin(s, 'pribadi', 'Ibadah', 'p', 0); D.centangRutin(s, r.id, T);
+  const s = isi(); s.mulai = true; const m = D.tambahMisi(s, 'u1', '<b>x', T); D.ambil(s, m.id, T); D.tambahLangkah(s, m, 'l'); const r = D.tambahRutin(s, 'pribadi', 'ibadah', 'p', 0); D.centangRutin(s, r.id, T);
   s.ide.push({ id: 'i', teks: 'ide' }); s.pelajaran.push({ id: 'p', tgl: T, teks: 'p' });
   a.deepEqual(D.periksa(JSON.parse(JSON.stringify(s))), s);
   [null, 1, {}, { v: 9, usaha: [], misi: [] }, []].forEach((x) => a.equal(D.periksa(x), null));

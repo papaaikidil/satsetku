@@ -47,7 +47,7 @@ form{margin:0}
 .tab{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .tab.geser{grid-auto-columns:max-content;overflow-x:auto;margin:0 -20px;padding:3px 20px;scrollbar-width:none}
 .tab button{min-height:46px;border-radius:14px;border:2px solid var(--garis);background:#fff;font-size:15px;font-weight:700;padding:0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tab:not(.geser){gap:6px}.jml{font-weight:600;opacity:.7}
+.tab:not(.geser){gap:6px}.tab:not(.geser) button{padding:0 1px;font-size:clamp(13px,3.9vw,15px);text-overflow:clip}.cips .ajak{background:var(--biru-muda);border-color:var(--biru-muda);color:#1B3AB0}.jml{font-weight:600;opacity:.7}
 .tab.geser button{padding:0 15px;max-width:230px}
 .tab [aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:#fff}
 .tab.kuning [aria-pressed=true]{background:var(--kuning);border-color:var(--kuning);color:var(--tinta)}
