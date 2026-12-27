@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 15;
+  const VERSI = 16;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -132,8 +132,8 @@
       bagianAgenda() +
       '<section><div class="judul"><h2>Misi hari ini' + (d.length ? ' <small>' + d.filter((x) => x.selesai).length + '/' + d.length + '</small>' : '') + '</h2><a class="tautan" href="#pilih">Ambil misi</a></div>' +
       (urut.length ? '<div class="tumpuk">' + urut.map(barisMisi).join('') + '</div>' : '<div class="kosong"><span>' + (adaMisi ? 'Belum ada misi untuk hari ini. Ambil 1 sampai 3 saja.' : 'Belum ada misi. Tulis misi kecil pertamamu di Usaha.') + '</span><a class="tbl" href="#' + (adaMisi ? 'pilih' : 'usaha') + '">' + (adaMisi ? 'Ambil misi' : 'Tulis misi') + '</a></div>') + '</section>' +
-      '<div class="tab" role="group" aria-label="Waktu rutin">' + D.WAKTU.map((n, i) => '<button' + aksi('waktu', i) + tekan(i === w) + '>' + n + (sisa(i) ? ' <span class="jml">' + sisa(i) + '</span>' : '') + '</button>').join('') + '</div>' +
-      (s.usaha.length ? daftarRutin('usaha', 'Rutin usaha') : '') + daftarRutin('pribadi', 'Pribadi');
+      '<div class="harian"><div class="tumpuk"><h2>Kegiatan harian</h2><div class="tab" role="group" aria-label="Waktu kegiatan harian">' + D.WAKTU.map((n, i) => '<button' + aksi('waktu', i) + tekan(i === w) + '>' + n + (sisa(i) ? ' <span class="jml">' + sisa(i) + '</span>' : '') + '</button>').join('') + '</div></div>' +
+      (s.usaha.length ? daftarRutin('usaha', 'Rutin usaha') : '') + daftarRutin('pribadi', 'Pribadi') + '</div>';
   };
 
   layar.pilih = () => {

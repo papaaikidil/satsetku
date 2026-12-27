@@ -127,3 +127,6 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{font-size:15px;font-weig
 .kaki{display:flex;gap:8px;flex:0 0 100%;padding:0 6px 12px 0}.kaki .cip{flex:1}
 .ulang{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ulang label{position:relative;display:block}.ulang input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
 .ulang span{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;border:2px solid var(--garis);background:#fff}.ulang input:checked+span{background:var(--tinta);border-color:var(--tinta);color:#fff}.ulang input:focus-visible+span{outline:3px solid var(--biru);outline-offset:2px}
+/* Kegiatan harian: area sendiri yang memenuhi lebar layar, supaya tidak menyatu dengan agenda dan misi di atasnya. */
+.harian{flex:1;margin:8px -20px calc(-96px - env(safe-area-inset-bottom));padding:20px 20px calc(104px + env(safe-area-inset-bottom));background:#D9E2F1;border-top:2px solid #BECBE0;border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:18px}
+.harian .tautan{background:#fff}.harian .tumpuk{gap:12px}
