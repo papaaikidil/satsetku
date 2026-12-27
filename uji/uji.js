@@ -77,3 +77,10 @@ t('versi sw.js dan app.js sama, semua file simpanan ada', () => {
   a.equal(v('sw.js'), v('app.js'));
   b('sw.js').match(/FILE = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1)).filter((x) => x !== './').forEach((f) => a.ok(fs.existsSync(path.join(__dirname, '..', f)), f));
 });
+t('riwayat 7 hari dan hari beruntun', () => {
+  const s = isi(), m = D.tambahMisi(s, 'u1', 'x', T), r = D.tambahRutin(s, 'pribadi', 'ibadah', 'r', 0);
+  m.selesai = '2027-01-03'; D.centangRutin(s, r.id, '2027-01-02'); D.centangRutin(s, r.id, '2027-01-03');
+  const h = D.riwayat(s, T, 7);
+  a.equal(h.length, 7); a.equal(h[0].tgl, '2026-12-29'); a.deepEqual(h[5], { tgl: '2027-01-03', rutin: 1, misi: 1 }); a.deepEqual(h[6], { tgl: T, rutin: 0, misi: 0 });
+  a.equal(D.beruntun(s, T), 2); D.centangRutin(s, r.id, T); a.equal(D.beruntun(s, T), 3); a.equal(D.beruntun(D.kosong(), T), 0);
+});

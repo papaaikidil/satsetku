@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 7;
+  const VERSI = 8;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -255,17 +255,32 @@
     return '<div class="kartu"><button class="baris"' + aksi('buka', d.id) + ' aria-expanded="' + b + '"><span class="nama" style="font-weight:700">' + aman(d.teks) + '</span><span class="tautan">' + (b ? 'Tutup' : 'Buka') + '</span></button>' + (b ? '<div class="tumpuk" style="padding:4px 0 10px"><form data-f="ubahIde" data-x="' + d.id + '" class="isian"><input type="text" name="teks" maxlength="200" autocomplete="off" aria-label="Ide" value="' + aman(d.teks) + '"><button class="tbl" type="submit">Simpan</button></form>' + (s.usaha.length ? '<p class="redup kecil">Jadikan misi untuk:</p><div class="cips">' + s.usaha.map((u) => '<button' + aksi('jadiMisi', d.id, u.id) + '>' + aman(u.nama) + '</button>').join('') + '</div>' : '') + tombolHapus('hapusIde', d.id, 'Hapus ide ini') + '</div>' : '') + '</div>';
   }).join('') : '<div class="kosong">Belum ada ide yang disimpan.</div>') + '</div>';
 
+  // Lingkaran persen. p 0 sampai 100, null berarti belum ada yang bisa dihitung.
+  const cincin = (p, isiTengah) => '<span class="cincin"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rel" cx="50" cy="50" r="43"/>' + (p ? '<circle class="isi" cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="' + p + ' 100"/>' : '') + '</svg><span>' + isiTengah + '</span></span>';
+  const persen = (n, m) => (m ? (n >= m ? 100 : Math.min(99, Math.floor(n / m * 100))) : 0);
+
   layar.dashboard = () => {
-    const d = D.daftarAktif(s), r = [0, 1, 2, 3].flatMap((w) => D.rutinHari(s, 'usaha', w, tgl).concat(D.rutinHari(s, 'pribadi', w, tgl)));
-    const ubin = (n, m, t) => '<a class="ubin" href="#hari"><span class="besar">' + n + '<small>/' + m + '</small></span><span class="redup kecil">' + t + '</span></a>';
+    const d = D.daftarAktif(s).filter((x) => x.a.tgl <= tgl), r = [0, 1, 2, 3].flatMap((w) => D.rutinHari(s, 'usaha', w, tgl).concat(D.rutinHari(s, 'pribadi', w, tgl)));
+    const mb = d.filter((x) => x.selesai).length, rb = r.filter((x) => D.rutinBeres(s, x.id, tgl)).length, semua = d.length + r.length, p = persen(mb + rb, semua), sisa = semua - mb - rb;
+    const garis = (n, m, t) => '<span class="ukur"><span class="atas"><span>' + t + '</span><b>' + n + '/' + m + '</b></span><span class="jalur"><span style="width:' + persen(n, m) + '%"></span></span></span>';
+    const hero = '<a class="hero" href="#hari"><span class="hero-atas">' + cincin(p, semua ? '<b>' + p + '%</b>beres' : '<b>-</b>') + '<span class="hero-isi"><b>' + (!semua ? 'Belum ada kegiatan hari ini' : !sisa ? 'Beres semua. Mantap!' : p >= 50 ? 'Tinggal ' + sisa + ' lagi' : mb + rb ? 'Sudah jalan, ayo lanjut' : 'Ayo mulai satu dulu') + '</b>' + garis(mb, d.length, 'Misi') + garis(rb, r.length, 'Rutin') + '</span></span></a>';
+
+    const h = D.riwayat(s, tgl, 7), maks = Math.max(1, ...h.map((x) => x.rutin + x.misi)), pilih = ui.grafik == null ? 6 : ui.grafik, x = h[pilih], runtun = D.beruntun(s, tgl);
+    const grafik = '<section class="tumpuk"><div class="atas"><h2>7 hari terakhir</h2>' + (runtun > 1 ? '<span class="tanda">' + runtun + ' hari beruntun</span>' : '') + '</div><div class="kartu blok"><div class="batang" role="group" aria-label="Jumlah yang beres tiap hari">' + h.map((y, i) => {
+      const n = y.rutin + y.misi;
+      return '<button' + aksi('grafik', i) + tekan(i === pilih) + ' aria-label="' + tglTeks(y.tgl) + ', ' + n + ' beres"><span class="angka">' + n + '</span><span class="kolom"><span style="height:' + (n / maks * 100) + '%"></span></span><span class="hr">' + D.HARI[D.hariKe(y.tgl)] + '</span></button>';
+    }).join('') + '</div><p class="ket"><b>' + (x.tgl === tgl ? 'Hari ini' : tglTeks(x.tgl)) + '</b><br>' + (x.rutin + x.misi ? x.misi + ' misi atau langkah, ' + x.rutin + ' rutin beres' : 'Belum ada yang beres') + '</p></div></section>';
+
+    const gr = s.usaha.map((u) => ({ u, g: D.gerak(s, u.id, tgl), ada: s.misi.some((m) => m.usaha === u.id && D.status(m) !== 2) })), mg = Math.max(1, ...gr.map((y) => y.g.minggu));
+    const gerak = gr.length ? '<section class="tumpuk"><h2>Usaha mana yang bergerak?</h2><div class="kartu blok tumpuk lega"><p class="redup kecil">Misi atau langkah beres dalam 7 hari</p>' + gr.map((y) => '<a class="ukur" href="#usaha/' + y.u.id + '"><span class="atas"><span class="nama">' + aman(y.u.nama) + '</span><b>' + y.g.minggu + '</b></span><span class="jalur"><span style="width:' + y.g.minggu / mg * 100 + '%"></span></span>' + (y.ada && y.g.diam >= 3 ? '<span class="tanda">Belum bergerak ' + y.g.diam + ' hari</span>' : '') + '</a>').join('') + '</div></section>' : '';
+
     const kartu = (u) => {
-      const t = u.target, g = D.gerak(s, u.id, tgl), ada = s.misi.some((m) => m.usaha === u.id && D.status(m) !== 2), sisa = t && D.selisih(tgl, t.sampai);
-      return '<a class="kartu ringkas" href="#usaha/' + u.id + '"><span class="atas"><span class="nama">' + aman(u.nama) + '</span>' + (t ? '<span class="redup kecil">' + (D.tercapai(u) ? 'Tercapai' : sisa < 0 ? 'Lewat ' + -sisa + ' hari' : 'Sisa ' + sisa + ' hari') + '</span>' : '') + '</span>' +
-        (t ? '<span>' + aman(t.teks) + '</span><span class="palang"><span style="width:' + Math.min(100, t.kini / t.angka * 100) + '%"></span></span><span class="nama">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '</span>' : '<span class="redup">Belum ada target</span>') +
-        (ada && g.diam >= 3 ? '<span class="tanda" style="align-self:flex-start">Belum bergerak ' + g.diam + ' hari</span>' : '<span class="redup kecil">' + (g.minggu ? g.minggu + ' misi atau langkah beres dalam 7 hari' : 'Belum ada yang beres dalam 7 hari') + '</span>') + '</a>';
+      const t = u.target;
+      if (!t) return '<a class="kartu target" href="#target/' + u.id + '">' + cincin(0, '<b>?</b>') + '<span class="dua"><span class="nama">' + aman(u.nama) + '</span><span class="redup kecil">Belum ada target</span></span><span class="tautan">Buat</span></a>';
+      const q = persen(t.kini, t.angka), sisa = D.selisih(tgl, t.sampai);
+      return '<a class="kartu target" href="#usaha/' + u.id + '">' + cincin(q, '<b>' + q + '%</b>') + '<span class="dua"><span class="redup kecil">' + aman(u.nama) + '</span><span class="nama">' + aman(t.teks) + '</span><span class="redup kecil">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '<br>' + (D.tercapai(u) ? 'Tercapai!' : sisa < 0 ? 'Lewat ' + -sisa + ' hari' : sisa ? 'Sisa ' + sisa + ' hari' : 'Terakhir hari ini') + '</span></span></a>';
     };
-    return '<div><h1>Dashboard</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div>' +
-      '<section class="tumpuk"><h2>Hari ini</h2><div class="dua-ubin">' + ubin(d.filter((x) => x.selesai).length, d.length, 'misi beres') + ubin(r.filter((x) => D.rutinBeres(s, x.id, tgl)).length, r.length, 'rutin beres') + '</div></section>' +
+    return '<div><h1>Dashboard</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div>' + hero + grafik + gerak +
       '<section class="tumpuk"><h2>Target usaha</h2>' + (s.usaha.length ? s.usaha.map(kartu).join('') : '<div class="kosong"><span>Belum ada usaha.</span><a class="tbl" href="#ubah/baru">Tambah usaha</a></div>') + '</section>' +
       (s.usaha.some((u) => u.capai.length) ? '<section class="tumpuk"><h2>Target tercapai</h2><div class="kartu">' + s.usaha.map((u) => u.capai.slice().reverse().map((c) => '<div class="baris"><span class="dua"><span class="nama">' + aman(c.teks) + '</span><span class="redup kecil">' + aman(u.nama) + ', ' + nol(c.angka) + ' ' + aman(c.satuan) + ', ' + tglPendek(c.tgl) + '</span></span><button class="tautan"' + (ui.yakin === 'hapusCapaian' + c.id ? ' style="color:var(--merah)"' : '') + aksi('yakin', 'hapusCapaian', c.id) + '>' + (ui.yakin === 'hapusCapaian' + c.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('')).join('') + '</div></section>' : '') +
       '<section class="tumpuk"><h2>Pelajaran</h2>' + (s.pelajaran.length ? '<div class="kartu">' + s.pelajaran.slice().reverse().slice(0, ui.semua.pj ? 999 : 5).map((p) => '<div class="baris"><span class="dua"><span class="nama">' + aman(p.teks) + '</span><span class="redup kecil">' + tglTeks(p.tgl) + '</span></span><button class="tautan" ' + (ui.yakin === 'hapusPelajaran' + p.id ? 'style="color:var(--merah)"' : '') + aksi('yakin', 'hapusPelajaran', p.id) + '>' + (ui.yakin === 'hapusPelajaran' + p.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('') + '</div>' + (s.pelajaran.length > 5 ? '<button class="tautan"' + aksi('semua', 'pj') + '>' + (ui.semua.pj ? 'Ringkas' : 'Lihat semua') + '</button>' : '') : '<div class="kosong">Pelajaran dari Tutup hari akan terkumpul di sini.</div>') + '</section>' +
@@ -284,11 +299,11 @@
     if ((n === 'misi' && !D.cari(s.misi, x)) || (n === 'ubah' && x !== 'baru' && !usaha(x)) || (n === 'target' && !usaha(x))) n = 'hari';
     const halaman = n + '/' + (n === 'usaha' ? '' : x || '') + (n === 'awal' ? ui.awal : '');
     const pindah = halaman !== terakhir;
-    if (pindah) { ui.yakin = ''; ui.ubah = ''; ui.buka = n === 'atur' ? ui.balik : ''; if (ui.buka) ui.ubah = 'tag'; if (n !== 'jenis') ui.balik = ''; if (!pesan.querySelector('button')) pesan.innerHTML = ''; }
+    if (pindah) { ui.yakin = ''; ui.ubah = ''; ui.grafik = null; ui.buka = n === 'atur' ? ui.balik : ''; if (ui.buka) ui.ubah = 'tag'; if (n !== 'jenis') ui.balik = ''; if (!pesan.querySelector('button')) pesan.innerHTML = ''; }
     const h = layar[n](x), f = document.activeElement;
     const ingat = !pindah && f && f.dataset && f.dataset.a ? [f.dataset.a, f.dataset.x, f.dataset.y] : null;
     const geser = isi.querySelector('.geser'), kiri = geser ? geser.scrollLeft : 0;
-    isi.innerHTML = h;
+    isi.innerHTML = h; isi.className = pindah ? 'masuk' : '';
     document.documentElement.className = (n === 'malam' ? 'malam ' : '') + (MENU.some((m) => m[0] === n) ? '' : 'tanpa-menu');
     document.querySelector('meta[name=theme-color]').content = n === 'malam' ? '#14213D' : '#EDF1F7';
     menu.hidden = !MENU.some((m) => m[0] === n);
@@ -337,6 +352,7 @@
       if (ui.ubah === 'tambah') setTimeout(() => { const f = el('f-rutin'); if (f) f.focus(); });
       if (ui.ubah === 'nama') setTimeout(() => { const f = el('nr'); if (f) f.focus(); });
     },
+    grafik: (i) => { ui.grafik = +i; },
     jenis: (j) => { ui.buka = ''; ui.ubah = ''; ke('atur/' + j); },
     aturWaktu: (i) => { ui.aturWaktu = +i; ui.buka = ''; ui.ubah = ''; },
     buka: (i) => { ui.buka = ui.buka === i ? '' : i; ui.ubah = ''; },

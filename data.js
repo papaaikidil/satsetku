@@ -148,14 +148,22 @@
   const rutinHari = (s, jenis, waktu, tgl) => s.rutin.filter((r) => r.jenis === jenis && r.waktu === waktu && r.hari[hariKe(tgl)]);
   const labelHari = (h) => (h.every(Boolean) ? 'tiap hari' : HARI.filter((n, i) => h[i]).join(', '));
 
+  // Tanggal beres dari satu misi: tiap langkahnya, atau misinya sendiri kalau tidak punya langkah.
+  const tglBeres = (m) => (m.langkah.length ? m.langkah.map((l) => l.selesai) : [m.selesai]).filter(Boolean);
+  const beresPada = (s, t) => ({ tgl: t, rutin: Object.keys(s.centang[t] || {}).length, misi: s.misi.reduce((n, m) => n + tglBeres(m).filter((x) => x === t).length, 0) });
+  // n hari terakhir, dari yang paling lama sampai hari ini.
+  const riwayat = (s, tgl, n) => Array.from({ length: n }, (_, i) => beresPada(s, geser(tgl, i - n + 1)));
+  // Berapa hari berturut-turut ada yang beres. Hari ini yang masih kosong belum memutus hitungan.
+  function beruntun(s, tgl) {
+    const ada = (t) => { const b = beresPada(s, t); return b.rutin + b.misi > 0; };
+    let n = 0, t = ada(tgl) ? tgl : geser(tgl, -1);
+    while (n < 60 && ada(t)) { n++; t = geser(t, -1); }
+    return n;
+  }
+
   /* Perkembangan tiap usaha */
   function gerak(s, uid, tgl) {
-    const tg = [];
-    s.misi.filter((m) => m.usaha === uid).forEach((m) => {
-      if (m.langkah.length) m.langkah.forEach((l) => { if (l.selesai) tg.push(l.selesai); });
-      else if (m.selesai) tg.push(m.selesai);
-    });
-    tg.sort();
+    const tg = s.misi.filter((m) => m.usaha === uid).flatMap(tglBeres).sort();
     const u = cari(s.usaha, uid);
     const akhir = tg.length ? tg[tg.length - 1] : (u && u.dibuat) || tgl;
     const batas = geser(tgl, -6);
@@ -198,6 +206,6 @@
   }
 
   const D = { MAKS_MISI, WAKTU, HARI, id, tanggal, keDate, geser, selisih, hariKe, waktuKini, kosong, cari, tambahUsaha, tambahBulan, tercapai, simpanCapaian, status, hitung, tambahMisi, tambahLangkah, hapusLangkah, hapusMisi, hapusUsaha,
-    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, gerak, periksa };
+    daftarAktif, belumBeres, langkahBerikut, diHariIni, ambil, kembalikan, centangAktif, centangLangkah, gantiHari, tambahRutin, hapusRutin, samaNama, tambahJenis, hapusJenis, rutinBeres, centangRutin, rutinHari, labelHari, riwayat, beruntun, gerak, periksa };
   if (typeof module !== 'undefined') module.exports = D; else root.D = D;
 })(this);
