@@ -16,7 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Ambil misi", "url": "./#pilih", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] },
-    { "name": "Cek malam", "url": "./#malam", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Tutup hari", "url": "./#malam", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] },
     { "name": "Usaha", "url": "./#usaha", "icons": [{ "src": "ikon/ikon-192.png", "sizes": "192x192" }] }
   ]
 }

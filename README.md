@@ -4,10 +4,11 @@ Aplikasi web untuk mengatur kegiatan harian: target usaha, misi kecil, rutin usa
 
 - **Usaha:** tiap usaha punya satu target aktif (angka dan batas waktu) dan misi kecil. Visi besar tidak wajib. Misi boleh dipecah jadi langkah, satu tingkat saja.
 - **Hari Ini:** paling banyak 3 misi yang belum selesai, ditambah rutin untuk pagi (03-11), siang (11-15), sore (15-18), atau malam.
-- **Cek malam:** lanjutkan, kembalikan, atau pecah misi yang belum selesai, lalu tulis satu pelajaran.
+- **Tutup hari (mulai jam 18):** lanjutkan, kembalikan, atau pecah misi yang belum selesai, lalu tulis satu pelajaran.
+- **Dashboard:** ringkasan hari ini, kemajuan target tiap usaha, pelajaran, dan salinan data.
 - **Ide:** titipan ide yang bisa dijadikan misi.
 
-Data hanya disimpan di browser HP pemakai. Tidak ada akun dan tidak ada data yang dikirim ke mana pun. Salinan data berupa file, di menu Lainnya.
+Data hanya disimpan di browser HP pemakai. Tidak ada akun dan tidak ada data yang dikirim ke mana pun. Salinan data berupa file, di menu Dashboard.
 
 ## Susunan
 

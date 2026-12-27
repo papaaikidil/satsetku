@@ -1,7 +1,7 @@
 /* Satsetku: layar. Aturan data ada di data.js. */
 (function () {
   'use strict';
-  const VERSI = 3;
+  const VERSI = 4;
   const KUNCI = 'satsetku';
   const el = (i) => document.getElementById(i);
   const isi = el('isi'), menu = el('menu'), pesan = el('pesan');
@@ -81,7 +81,7 @@
     let kanan = '';
     if (!x.selesai && !x.langkah) kanan = '<button class="cip' + (st === 1 ? ' on' : '') + '"' + aksi('sebagian', x.misi.id) + tekan(st === 1) + '>Sebagian</button>';
     else if (x.selesai && x.langkah && D.status(x.misi) !== 2 && !D.diHariIni(s, x.misi.id)) kanan = '<button class="cip biru"' + aksi('ambil', x.misi.id) + '>Lanjut</button>';
-    return '<div class="misi ' + ['', 'separuh', 'beres'][st] + '"><button class="pilih"' + aksi('centang', x.a.id) + tekan(st === 2) + '>' + kotak(st) + '<span class="dua"><span class="nama">' + aman(x.teks) + '</span><span class="redup kecil">' + bawah + (x.a.tunda && !x.selesai ? ', tertunda ' + x.a.tunda + ' hari' : '') + '</span></span></button>' + kanan + '</div>';
+    return '<div class="misi ' + ['', 'separuh', 'beres'][st] + '"><button class="pilih"' + aksi('centang', x.a.id) + tekan(st === 2) + '>' + kotak(st) + '<span class="dua"><span class="nama">' + aman(x.teks) + '</span><span class="redup kecil">' + bawah + (x.a.tgl > tgl && !x.selesai ? ', untuk besok' : '') + (x.a.tunda && !x.selesai ? ', tertunda ' + x.a.tunda + ' hari' : '') + '</span></span></button>' + kanan + '</div>';
   }
   function daftarRutin(jenis, judul) {
     const w = waktu(), semua = D.rutinHari(s, jenis, w, tgl);
@@ -89,7 +89,7 @@
     const buka = ui.semua[jenis], tampil = buka ? urut : urut.slice(0, 3);
     const beres = semua.length - semua.filter((r) => !D.rutinBeres(s, r.id, tgl)).length;
     return '<section><div class="judul"><h2>' + judul + (semua.length ? ' <small>' + beres + '/' + semua.length + '</small>' : '') + '</h2>' +
-      (semua.length > 3 ? '<button class="tautan"' + aksi('semua', jenis) + ' aria-expanded="' + !!buka + '">' + (buka ? 'Ringkas' : 'Lihat semua') + '</button>' : '') +
+      (semua.length > 3 ? '<button class="tautan"' + aksi('semua', jenis) + ' aria-expanded="' + !!buka + '">' + (buka ? 'Ringkas' : 'Semua') + '</button>' : '') +
       '<a class="tautan" href="#atur/' + jenis + '" aria-label="Atur ' + judul.toLowerCase() + '">Atur</a></div>' +
       (semua.length ? '<div class="kartu">' + tampil.map((r) => { const b = D.rutinBeres(s, r.id, tgl); return '<button class="baris' + (b ? ' beres' : '') + '"' + aksi('rutin', r.id) + tekan(b) + '>' + kotak(b ? 2 : 0) + '<span class="nama">' + aman(r.teks) + '</span><span class="redup kecil">' + aman(jenis === 'usaha' ? usaha(r.tag).nama.split(' ')[0] : r.tag) + '</span></button>'; }).join('') + '</div>'
         : s.rutin.some((r) => r.jenis === jenis) ? '<div class="kosong">Tidak ada untuk ' + D.WAKTU[w].toLowerCase() + ' ini.</div>'
@@ -99,8 +99,8 @@
     const d = D.daftarAktif(s), urut = d.filter((x) => !x.selesai).concat(d.filter((x) => x.selesai));
     const adaMisi = s.misi.some((m) => D.status(m) !== 2);
     const w = waktu(), sisa = (i) => ['usaha', 'pribadi'].reduce((n, j) => n + D.rutinHari(s, j, i, tgl).filter((r) => !D.rutinBeres(s, r.id, tgl)).length, 0);
-    return '<div class="atas"><div><h1>Hari Ini</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div><a class="tbl sedang ' + (D.waktuKini(new Date()) === 3 && s.tutup !== tgl ? 'kuning' : 'gelap') + '" href="#malam">Cek malam</a></div>' +
-      (rusak ? '<div class="catatan">Data lama tidak terbaca, tetapi masih disimpan di HP ini. Buka Lainnya untuk memulihkan dari salinan.</div>' : '') +
+    return '<div class="atas"><div><h1>Hari Ini</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div>' + (D.waktuKini(new Date()) === 3 ? '<a class="tbl sedang ' + (s.tutup !== tgl ? 'kuning' : 'garis') + '" href="#malam">Tutup hari</a>' : '') + '</div>' +
+      (rusak ? '<div class="catatan">Data lama tidak terbaca, tetapi masih disimpan di HP ini. Buka Dashboard untuk memulihkan dari salinan.</div>' : '') +
       '<section><div class="judul"><h2>Misi hari ini' + (d.length ? ' <small>' + d.filter((x) => x.selesai).length + '/' + d.length + '</small>' : '') + '</h2><a class="tautan" href="#pilih">Ambil misi</a></div>' +
       (urut.length ? '<div class="tumpuk">' + urut.map(barisMisi).join('') + '</div>' : '<div class="kosong"><span>' + (adaMisi ? 'Belum ada misi untuk hari ini. Ambil 1 sampai 3 saja.' : 'Belum ada misi. Tulis misi kecil pertamamu di Usaha.') + '</span><a class="tbl" href="#' + (adaMisi ? 'pilih' : 'usaha') + '">' + (adaMisi ? 'Ambil misi' : 'Tulis misi') + '</a></div>') + '</section>' +
       '<div class="tab" role="group" aria-label="Waktu rutin">' + D.WAKTU.map((n, i) => '<button' + aksi('waktu', i) + tekan(i === w) + '>' + n + (sisa(i) ? ' <span class="jml">' + sisa(i) + '</span>' : '') + '</button>').join('') + '</div>' +
@@ -170,7 +170,7 @@
   layar.misi = (mid) => {
     const m = D.cari(s.misi, mid); if (!m) return null;
     const st = D.status(m), on = D.diHariIni(s, mid), u = usaha(m.usaha), balik = ui.malam ? 'malam' : 'usaha';
-    return '<div class="atas"><span class="redup">' + aman(u.nama) + '</span>' + kembali(balik, ui.malam ? 'Lanjut cek malam' : 'Selesai') + '</div>' +
+    return '<div class="atas"><span class="redup">' + aman(u.nama) + '</span>' + kembali(balik, ui.malam ? 'Lanjut' : 'Selesai') + '</div>' +
       (ui.ubah === mid ? '<form data-f="ubahMisi" data-x="' + mid + '" class="tumpuk"><label for="um">Nama misi</label><textarea id="um" name="teks" maxlength="200">' + aman(m.teks) + '</textarea><button class="tbl" type="submit">Simpan</button></form>'
         : '<div class="atas" style="align-items:flex-start"><h1>' + aman(m.teks) + '</h1><button class="tautan"' + aksi('ubahTeks', mid) + '>Ubah</button></div>') +
       (st !== 2 ? '<button class="tbl ' + (on ? 'gelap' : '') + '"' + aksi('pilih', mid) + tekan(on) + '>' + (on ? 'Sudah di Hari Ini ✓' : 'Kerjakan hari ini') + '</button>' : '') +
@@ -205,8 +205,12 @@
   };
 
   layar.malam = () => {
-    if (!ui.malam) ui.malam = { antre: D.belumBeres(s).map((x) => x.a.id), i: 0, tahap: 'misi' };
-    const q = ui.malam, atas = '<div class="atas"><span>Cek malam</span><button class="tautan"' + aksi('tutupMalam') + '>Tutup</button></div>';
+    if (!ui.malam) ui.malam = { antre: D.belumBeres(s).map((x) => x.a.id), i: 0, tahap: D.daftarAktif(s).length ? 'misi' : 'kosong' };
+    const q = ui.malam, atas = '<div class="atas"><span>Tutup hari</span><button class="tautan"' + aksi('tutupMalam') + '>Kembali</button></div>';
+    if (q.tahap === 'kosong') {
+      const ada = s.misi.some((m) => D.status(m) !== 2);
+      return atas + '<div class="tumpuk lega"><h1>Hari ini belum ada misi yang diambil</h1><p class="redup">' + (ada ? 'Tidak apa-apa. Pilih 1 sampai 3 misi sekarang, supaya besok pagi tinggal mulai.' : 'Tulis satu misi kecil dulu di Usaha, supaya besok pagi tinggal mulai.') + '</p></div><div class="bawah">' + (ada ? '<button class="tbl kuning"' + aksi('malamPilih') + '>Pilih misi besok</button>' : '<a class="tbl kuning" href="#usaha">Tulis misi</a>') + '<button class="tbl garis"' + aksi('tutupMalam') + '>Nanti saja</button></div>';
+    }
     if (q.tahap === 'misi') {
       let x;
       while (q.i < q.antre.length && !(x = D.belumBeres(s).find((y) => y.a.id === q.antre[q.i]))) q.i++;
@@ -220,7 +224,7 @@
     }
     if (q.tahap === 'pelajaran') {
       const p = s.pelajaran.find((x) => x.tgl === tgl), dulu = s.pelajaran.filter((x) => x.tgl < tgl).pop();
-      return atas + '<h1>Apa satu pelajaran hari ini?</h1><form data-f="pelajaran" class="tumpuk" style="flex:1"><label for="pj">Satu kalimat saja</label><textarea id="pj" name="teks" maxlength="500">' + aman(p ? p.teks : '') + '</textarea>' + (dulu ? '<p class="redup" style="margin-top:10px">Sebelumnya: ' + aman(dulu.teks) + '</p>' : '') + '<div class="bawah"><button class="tbl kuning" type="submit">Simpan</button><button class="tbl garis"' + aksi('tanpaPelajaran') + '>Lewati</button></div></form>';
+      return atas + '<h1>Apa yang hari ini berhasil atau perlu diperbaiki?</h1><form data-f="pelajaran" class="tumpuk" style="flex:1"><label for="pj">Satu kalimat saja</label><textarea id="pj" name="teks" maxlength="500" placeholder="Contoh: Calon pembeli lebih cepat balas kalau dichat sore">' + aman(p ? p.teks : '') + '</textarea>' + (dulu ? '<p class="redup" style="margin-top:10px">Sebelumnya: ' + aman(dulu.teks) + '</p>' : '') + '<div class="bawah"><button class="tbl kuning" type="submit">Simpan</button><button class="tbl garis"' + aksi('tanpaPelajaran') + '>Lewati</button></div></form>';
     }
     const beres = D.daftarAktif(s).filter((x) => x.selesai).length;
     return '<div class="tumpuk lega" style="margin:auto 0"><h1 style="font-size:34px">Hari ini selesai. Selamat istirahat.</h1><p class="redup">' + (beres ? beres + ' misi beres hari ini.' : 'Besok pagi tinggal ambil misi berikutnya.') + '</p></div><div class="bawah" style="margin:0"><button class="tbl kuning"' + aksi('malamPilih') + '>Pilih misi besok</button><button class="tbl garis"' + aksi('tutupMalam') + '>Selesai</button></div>';
@@ -231,18 +235,26 @@
     return '<div class="kartu"><button class="baris"' + aksi('buka', d.id) + ' aria-expanded="' + b + '"><span class="nama" style="font-weight:700">' + aman(d.teks) + '</span><span class="tautan">' + (b ? 'Tutup' : 'Buka') + '</span></button>' + (b ? '<div class="tumpuk" style="padding:4px 0 10px"><form data-f="ubahIde" data-x="' + d.id + '" class="isian"><input type="text" name="teks" maxlength="200" autocomplete="off" aria-label="Ide" value="' + aman(d.teks) + '"><button class="tbl" type="submit">Simpan</button></form>' + (s.usaha.length ? '<p class="redup kecil">Jadikan misi untuk:</p><div class="cips">' + s.usaha.map((u) => '<button' + aksi('jadiMisi', d.id, u.id) + '>' + aman(u.nama) + '</button>').join('') + '</div>' : '') + tombolHapus('hapusIde', d.id, 'Hapus ide ini') + '</div>' : '') + '</div>';
   }).join('') : '<div class="kosong">Belum ada ide yang disimpan.</div>') + '</div>';
 
-  layar.lainnya = () => {
-    const g = s.usaha.map((u) => [u, D.gerak(s, u.id, tgl)]);
-    return '<h1>Lainnya</h1>' +
-      (g.length ? '<section class="tumpuk"><h2>7 hari terakhir</h2><div class="kartu">' + g.map(([u, x]) => '<div class="baris" style="justify-content:space-between"><span class="nama">' + aman(u.nama) + '</span><span class="redup kecil">' + (x.minggu ? x.minggu + ' beres' : 'belum ada yang beres') + '</span></div>').join('') + '</div></section>' : '') +
+  layar.dashboard = () => {
+    const d = D.daftarAktif(s), r = [0, 1, 2, 3].flatMap((w) => D.rutinHari(s, 'usaha', w, tgl).concat(D.rutinHari(s, 'pribadi', w, tgl)));
+    const ubin = (n, m, t) => '<a class="ubin" href="#hari"><span class="besar">' + n + '<small>/' + m + '</small></span><span class="redup kecil">' + t + '</span></a>';
+    const kartu = (u) => {
+      const t = u.target, g = D.gerak(s, u.id, tgl), ada = s.misi.some((m) => m.usaha === u.id && D.status(m) !== 2), sisa = t && D.selisih(tgl, t.sampai);
+      return '<a class="kartu ringkas" href="#usaha/' + u.id + '"><span class="atas"><span class="nama">' + aman(u.nama) + '</span>' + (t ? '<span class="redup kecil">' + (D.tercapai(u) ? 'Tercapai' : sisa < 0 ? 'Lewat ' + -sisa + ' hari' : 'Sisa ' + sisa + ' hari') + '</span>' : '') + '</span>' +
+        (t ? '<span>' + aman(t.teks) + '</span><span class="palang"><span style="width:' + Math.min(100, t.kini / t.angka * 100) + '%"></span></span><span class="nama">' + nol(t.kini) + ' dari ' + nol(t.angka) + ' ' + aman(t.satuan) + '</span>' : '<span class="redup">Belum ada target</span>') +
+        (ada && g.diam >= 3 ? '<span class="tanda" style="align-self:flex-start">Belum bergerak ' + g.diam + ' hari</span>' : '<span class="redup kecil">' + (g.minggu ? g.minggu + ' misi atau langkah beres dalam 7 hari' : 'Belum ada yang beres dalam 7 hari') + '</span>') + '</a>';
+    };
+    return '<div><h1>Dashboard</h1><div class="redup kecil">' + tglTeks(tgl) + '</div></div>' +
+      '<section class="tumpuk"><h2>Hari ini</h2><div class="dua-ubin">' + ubin(d.filter((x) => x.selesai).length, d.length, 'misi beres') + ubin(r.filter((x) => D.rutinBeres(s, x.id, tgl)).length, r.length, 'rutin beres') + '</div></section>' +
+      '<section class="tumpuk"><h2>Target usaha</h2>' + (s.usaha.length ? s.usaha.map(kartu).join('') : '<div class="kosong"><span>Belum ada usaha.</span><a class="tbl" href="#ubah/baru">Tambah usaha</a></div>') + '</section>' +
       (s.usaha.some((u) => u.capai.length) ? '<section class="tumpuk"><h2>Target tercapai</h2><div class="kartu">' + s.usaha.map((u) => u.capai.slice().reverse().map((c) => '<div class="baris"><span class="dua"><span class="nama">' + aman(c.teks) + '</span><span class="redup kecil">' + aman(u.nama) + ', ' + nol(c.angka) + ' ' + aman(c.satuan) + ', ' + tglPendek(c.tgl) + '</span></span><button class="tautan"' + (ui.yakin === 'hapusCapaian' + c.id ? ' style="color:var(--merah)"' : '') + aksi('yakin', 'hapusCapaian', c.id) + '>' + (ui.yakin === 'hapusCapaian' + c.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('')).join('') + '</div></section>' : '') +
-      '<section class="tumpuk"><h2>Pelajaran</h2>' + (s.pelajaran.length ? '<div class="kartu">' + s.pelajaran.slice().reverse().slice(0, ui.semua.pj ? 999 : 5).map((p) => '<div class="baris"><span class="dua"><span class="nama">' + aman(p.teks) + '</span><span class="redup kecil">' + tglTeks(p.tgl) + '</span></span><button class="tautan" ' + (ui.yakin === 'hapusPelajaran' + p.id ? 'style="color:var(--merah)"' : '') + aksi('yakin', 'hapusPelajaran', p.id) + '>' + (ui.yakin === 'hapusPelajaran' + p.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('') + '</div>' + (s.pelajaran.length > 5 ? '<button class="tautan"' + aksi('semua', 'pj') + '>' + (ui.semua.pj ? 'Ringkas' : 'Lihat semua') + '</button>' : '') : '<div class="kosong">Pelajaran dari cek malam akan terkumpul di sini.</div>') + '</section>' +
+      '<section class="tumpuk"><h2>Pelajaran</h2>' + (s.pelajaran.length ? '<div class="kartu">' + s.pelajaran.slice().reverse().slice(0, ui.semua.pj ? 999 : 5).map((p) => '<div class="baris"><span class="dua"><span class="nama">' + aman(p.teks) + '</span><span class="redup kecil">' + tglTeks(p.tgl) + '</span></span><button class="tautan" ' + (ui.yakin === 'hapusPelajaran' + p.id ? 'style="color:var(--merah)"' : '') + aksi('yakin', 'hapusPelajaran', p.id) + '>' + (ui.yakin === 'hapusPelajaran' + p.id ? 'Yakin?' : 'Hapus') + '</button></div>').join('') + '</div>' + (s.pelajaran.length > 5 ? '<button class="tautan"' + aksi('semua', 'pj') + '>' + (ui.semua.pj ? 'Ringkas' : 'Lihat semua') + '</button>' : '') : '<div class="kosong">Pelajaran dari Tutup hari akan terkumpul di sini.</div>') + '</section>' +
       '<section class="tumpuk"><h2>Salinan data</h2><p class="redup">Data hanya ada di HP ini. Simpan salinannya seminggu sekali supaya tidak hilang kalau HP rusak atau data browser dihapus.</p><button class="tbl"' + aksi('salin') + '>Simpan salinan</button><label class="tbl garis" style="cursor:pointer">Pulihkan dari salinan<input type="file" accept=".json,application/json" data-c="pulih" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"></label></section>' +
       (pasang ? '<button class="tbl gelap"' + aksi('pasang') + '>Pasang di layar utama</button>' : '') + '<p class="redup kecil">Satsetku versi ' + VERSI + '</p>';
   };
 
   /* ---------- Gambar layar ---------- */
-  const MENU = [['hari', 'Hari Ini'], ['usaha', 'Usaha'], ['nanti', 'Ide'], ['lainnya', 'Lainnya']];
+  const MENU = [['dashboard', 'Dashboard'], ['hari', 'Hari Ini'], ['usaha', 'Usaha'], ['nanti', 'Ide']];
   let terakhir = '', digambar = null;
   const rute = () => location.hash.slice(1).split('/');
   function gambar() {
@@ -309,7 +321,7 @@
     malamLanjut: () => malamMaju(),
     malamKembali: (m) => { D.kembalikan(s, m); malamMaju(); },
     tanpaPelajaran: () => tutupHari(),
-    malamPilih: () => { ke('pilih'); },
+    malamPilih: () => { s.tutup = tgl; ke('pilih'); },
     tutupMalam: () => { ke('hari'); },
     jadiMisi: (i, u) => { const d = D.cari(s.ide, i); D.tambahMisi(s, u, d.teks, tgl); s.ide = s.ide.filter((x) => x !== d); ui.usaha = u; kabar('Masuk ke misi ' + usaha(u).nama + '.'); },
     yakin: (a, x) => {
@@ -404,7 +416,7 @@
   // Kalau layarnya sudah digambar oleh tombol, jangan digambar ulang: ketikan yang baru dimulai bisa hilang.
   window.addEventListener('hashchange', () => { if (location.hash !== digambar) gambar(); });
   let pasang = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pasang = e; if (rute()[0] === 'lainnya') gambar(); });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pasang = e; if (rute()[0] === 'dashboard') gambar(); });
 
   gambar();
 
